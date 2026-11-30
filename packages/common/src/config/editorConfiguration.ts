@@ -6,10 +6,12 @@ import {
   CustomStyleDef,
   customStylesFromDef,
 } from './customStyles';
-import {
+import type {
   ConfigurationPruning,
+  PundokEditorInterface,
   PrunableConfigInitField,
   PundokEditorConfigInit,
+  ToolbarButtonDef,
 } from './editorConfigInit';
 import {
   DEFAULT_COPY_FORMAT,
@@ -76,6 +78,8 @@ export class PundokEditorConfig implements PundokEditorConfigInit {
   outputConverters?: OutputConverter[] | undefined;
   /** Automations, e.g. pre-defined search-replace values, to speed up transformations of the documents. */
   automations?: Automation[] | undefined;
+  /** Customization of the editor toolbar. */
+  toolbar?: PundokEditorInterface['toolbar'];
   /** Custom styles instances for a single element, derived from the definitions of the `CustomStyles` field. */
   customStylesInstances: CustomStyleInstance[] = [];
 
@@ -107,6 +111,7 @@ export class PundokEditorConfig implements PundokEditorConfigInit {
     this.inputConverters = init.inputConverters;
     this.outputConverters = init.outputConverters;
     this.automations = init.automations;
+    this.toolbar = init.toolbar;
     this.computeCustomStylesInstances();
   }
 
@@ -300,6 +305,23 @@ function mergeNoteStyles(
   });
 }
 
+function mergeToolbar(
+  base?: PundokEditorInterface['toolbar'],
+  enriching?: PundokEditorInterface['toolbar'],
+): PundokEditorInterface['toolbar'] {
+  if (!base) return enriching;
+  if (!enriching) return base;
+  return {
+    ...enriching,
+    ...((base.buttons || enriching.buttons) && {
+      buttons: mergeNamedObjects(
+        base.buttons,
+        enriching.buttons,
+      ) as ToolbarButtonDef[],
+    }),
+  };
+}
+
 /**
  * Enriches a base configuration with another one.
  * When the "enriching" configuration has elements that are present
@@ -377,6 +399,7 @@ export function enrichConfiguration(
         enriching.automations,
         base.automations,
       ) as Automation[],
+      toolbar: mergeToolbar(base.toolbar, enriching.toolbar),
     });
     // console.log(JSON.stringify(ret));
     // console.log(ret.outputConverters);

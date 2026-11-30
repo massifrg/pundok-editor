@@ -445,6 +445,8 @@ import {
   NODE_NAME_FIGURE,
   NODE_NAME_FIGURE_CAPTION,
   NODE_NAME_PARAGRAPH,
+  type ToolbarButtonDef,
+  type ToolbarButtonGroup,
   getPundokVersion,
 } from '../common';
 import { useActions, useBackend } from '../stores';
@@ -477,7 +479,26 @@ const CharsTableButton = defineAsyncComponent(
   () => import('./CharsTableButton.vue'),
 );
 const TableTools = defineAsyncComponent(() => import('./TableTools.vue'));
-const documentButtonDefinitions = [
+
+function toolbarButtonDefinitions<
+  T extends { name: string; visible: boolean },
+>(
+  group: ToolbarButtonGroup,
+  defaults: T[],
+  configured?: ToolbarButtonDef[],
+): T[] {
+  const overrides = new Map(
+    (configured || [])
+      .filter((button) => button.group === group)
+      .map((button) => [button.name, button]),
+  );
+  return defaults.map((definition) => {
+    const visible = overrides.get(definition.name)?.visible;
+    return visible === undefined ? definition : { ...definition, visible };
+  });
+}
+
+const defaultDocumentButtonDefinitions = [
   { name: 'renderings', visible: true },
   { name: 'insertDocument', visible: false },
   { name: 'wholeDocument', visible: true },
@@ -487,7 +508,7 @@ const documentButtonDefinitions = [
   { name: 'projectStructure', visible: true },
   { name: 'projectRepository', visible: true },
 ];
-const inlineButtonDefinitions = [
+const defaultInlineButtonDefinitions = [
   { name: 'removeMarks', visible: true },
   { name: 'emph', visible: true },
   { name: 'strong', visible: true },
@@ -506,14 +527,14 @@ const inlineButtonDefinitions = [
   { name: 'uppercase', visible: false },
   { name: 'uppercasefirst', visible: false },
 ];
-const insertButtonDefinitions = [
+const defaultInsertButtonDefinitions = [
   { name: 'indices', visible: false },
   { name: 'image', visible: false },
   { name: 'insertNote', visible: false },
   { name: 'rawInline', visible: true },
   { name: 'unicodeCharacter', visible: false },
 ];
-const blockButtonDefinitions = [
+const defaultBlockButtonDefinitions = [
   { name: 'togglePlain', visible: true },
   { name: 'div', visible: true, separatorAfter: true },
   { name: 'figure', visible: false },
@@ -587,10 +608,6 @@ export default {
       gitManaged: true,
       blockButtonsInThirdRow: false,
       blockButtonsResizeObserver: null as ResizeObserver | null,
-      documentButtonDefinitions,
-      inlineButtonDefinitions,
-      insertButtonDefinitions,
-      blockButtonDefinitions,
       // actions: useActions(),
     };
   },
@@ -625,6 +642,34 @@ export default {
     },
     configuration() {
       return getEditorConfiguration(this.editor);
+    },
+    documentButtonDefinitions() {
+      return toolbarButtonDefinitions(
+        'document',
+        defaultDocumentButtonDefinitions,
+        this.configuration?.toolbar?.buttons,
+      );
+    },
+    inlineButtonDefinitions() {
+      return toolbarButtonDefinitions(
+        'inline',
+        defaultInlineButtonDefinitions,
+        this.configuration?.toolbar?.buttons,
+      );
+    },
+    insertButtonDefinitions() {
+      return toolbarButtonDefinitions(
+        'insert',
+        defaultInsertButtonDefinitions,
+        this.configuration?.toolbar?.buttons,
+      );
+    },
+    blockButtonDefinitions() {
+      return toolbarButtonDefinitions(
+        'block',
+        defaultBlockButtonDefinitions,
+        this.configuration?.toolbar?.buttons,
+      );
     },
     project() {
       return getEditorProject(this.editor);

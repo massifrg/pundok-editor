@@ -21,6 +21,19 @@ export interface PundokEditorConfigType {
   isLocal?: boolean;
 }
 
+export type ToolbarButtonGroup = 'document' | 'inline' | 'insert' | 'block';
+
+export interface ToolbarButtonDef extends NamedAndDescribed {
+  group: ToolbarButtonGroup;
+  visible?: boolean;
+}
+
+export interface PundokEditorInterface {
+  toolbar?: {
+    buttons?: ToolbarButtonDef[];
+  };
+}
+
 /**
  * Fields that are common to project and configuration.
  */
@@ -71,6 +84,7 @@ export interface PundokEditorConfigInit
   extends
     NamedAndDescribed,
     PundokEditorConfigType,
+    PundokEditorInterface,
     BasePundokEditorProjectConfig {}
 
 /** The fields allowed in a configuration init object. */
@@ -107,7 +121,8 @@ export type ConfigurationPruning = Record<PrunableConfigInitField, string[]>;
  * - pruning some of the inherited items
  * - adding some other project-specific items
  */
-export interface PundokEditorProjectConfig extends BasePundokEditorProjectConfig {
+export interface PundokEditorProjectConfig
+  extends PundokEditorInterface, BasePundokEditorProjectConfig {
   remove: ConfigurationPruning;
 }
 

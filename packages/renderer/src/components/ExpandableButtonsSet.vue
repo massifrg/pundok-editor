@@ -33,7 +33,7 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue';
+import { onBeforeUnmount, ref, toRef, watch } from 'vue';
 import ToolbarButton from './ToolbarButton.vue';
 
 export type ButtonDefinition = {
@@ -44,7 +44,7 @@ export type ButtonDefinition = {
 
 const props = defineProps<{ defaultButtons: ButtonDefinition[] }>();
 const emit = defineEmits<{ 'expanded-change': [] }>();
-const defaultButtons = props.defaultButtons;
+const defaultButtons = toRef(props, 'defaultButtons');
 const additionalButtonsExpanded = ref(false);
 const additionalButtonsPersistent = ref(false);
 const visibleAdditionalButtons = ref(new Set<string>());

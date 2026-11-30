@@ -34,6 +34,7 @@ const CONFIG_KEYS_PRECEDENCE: PrecedenceObject = Object.fromEntries(
     'rawInlines',
     'rawBlocks',
     'automations',
+    'toolbar',
     // 'tiptap',
   ].map((k, i) => [k, i + 1]),
 );
@@ -88,6 +89,7 @@ const PROJECT_EDITOR_CONFIG_KEYS_PRECEDENCE: PrecedenceObject =
       'rawBlocks',
       'inputConverters',
       'outputConverters',
+      'toolbar',
       'remove',
     ].map((k, i) => [k, i + 1]),
   );
