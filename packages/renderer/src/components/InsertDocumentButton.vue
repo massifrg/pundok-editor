@@ -1,6 +1,6 @@
 <template>
   <q-btn-group class="toolbar-button">
-    <ToolbarButton class="q-px-xs" size="sm" icon="add_document" @click="showDialog('append')"
+    <ToolbarButton class="q-px-xs" size="sm" :icon="icon || 'add_document'" @click="showDialog('append')"
       :title="$t('document.append')" />
     <q-btn-dropdown class="q-px-xs" size="xs" color="grey-5" dense elevation="3" dropdown-icon="menu_down"
       :title="$t('document.insertOptions')" auto-close>
@@ -45,7 +45,7 @@ import { useBackend } from '../stores';
 import { setupQuasarIcons, showIncludeDocumentDialog } from './helpers';
 
 export default {
-  props: ['editor'],
+  props: ['editor', 'icon'],
   components: { ToolbarButton },
   computed: {
     ...mapState(useBackend, ['backend']),

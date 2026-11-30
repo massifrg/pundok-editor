@@ -411,6 +411,7 @@
       "fileFormats": "Formati di file",
       "documentTypes": "Tipi di documento",
       "projectConfigurations": "Configurazioni del progetto",
+      "interface": "Interfaccia",
       "documentTemplate": "Modello del documento",
       "autoDelimiters": "Delimitatori automatici",
       "customStyles": "Stili personalizzati",
@@ -424,6 +425,22 @@
       "outputConverters": "Convertitori in uscita",
       "automations": "Automazioni",
       "rawElements": "Elementi raw"
+    },
+    "interface": {
+      "label": "Interfaccia",
+      "title": "Pulsanti della barra degli strumenti",
+      "description": "Sovrascrivi la visibilità predefinita dei pulsanti della barra degli strumenti per questo progetto.",
+      "saveCurrentVisibility": "Salva la visibilità attuale dei pulsanti",
+      "icon": "Nome icona o percorso SVG",
+      "visible": "Visibile",
+      "visibleByDefault": "Visibile per impostazione predefinita",
+      "hiddenByDefault": "Nascosto per impostazione predefinita",
+      "groups": {
+        "document": "Documento",
+        "inline": "In linea",
+        "insert": "Inserimento",
+        "block": "Blocco"
+      }
     },
     "general": {
       "name": "Nome",

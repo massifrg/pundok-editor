@@ -412,6 +412,7 @@
       "fileFormats": "File formats",
       "documentTypes": "Document types",
       "projectConfigurations": "Project configurations",
+      "interface": "Interface",
       "documentTemplate": "Document template",
       "autoDelimiters": "Automatic delimiters",
       "customStyles": "Custom styles",
@@ -425,6 +426,22 @@
       "outputConverters": "Output converters",
       "automations": "Automations",
       "rawElements": "Raw elements"
+    },
+    "interface": {
+      "label": "Interface",
+      "title": "Toolbar buttons",
+      "description": "Override the default visibility of toolbar buttons for this project.",
+      "saveCurrentVisibility": "Save current buttons' visibility",
+      "icon": "Icon name or SVG path",
+      "visible": "Visible",
+      "visibleByDefault": "Visible by default",
+      "hiddenByDefault": "Hidden by default",
+      "groups": {
+        "document": "Document",
+        "inline": "Inline",
+        "insert": "Insert",
+        "block": "Block"
+      }
     },
     "general": {
       "name": "Name",

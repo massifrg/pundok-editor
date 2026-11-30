@@ -1,5 +1,5 @@
 <template>
-  <q-btn-dropdown auto-close icon="image" :title="title" color="grey-5" split dense size="sm" dropdown-icon="menu_down"
+  <q-btn-dropdown auto-close :icon="icon || 'image'" :title="title" color="grey-5" split dense size="sm" dropdown-icon="menu_down"
     :disable-main-btn="false" :disable-dropdown="false"
     @click="editor.commands.setImage({ src: '', title: 'new image' })">
     <q-list>
@@ -27,7 +27,7 @@ import { shortcut } from '../common';
 import { getDocState } from '../schema';
 
 export default {
-  props: ['editor'],
+  props: ['editor', 'icon'],
   computed: {
     docState() {
       return this.editor && getDocState(this.editor)

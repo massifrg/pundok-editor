@@ -26,6 +26,7 @@ export type ToolbarButtonGroup = 'document' | 'inline' | 'insert' | 'block';
 export interface ToolbarButtonDef extends NamedAndDescribed {
   group: ToolbarButtonGroup;
   visible?: boolean;
+  icon?: string;
 }
 
 export interface PundokEditorInterface {

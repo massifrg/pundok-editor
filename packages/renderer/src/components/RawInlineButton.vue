@@ -1,5 +1,5 @@
 <template>
-  <ToolbarButton icon="raw_inline" v-if="formats.length > 0" title="insert or convert RawInline">
+  <ToolbarButton :icon="icon || 'raw_inline'" v-if="formats.length > 0" title="insert or convert RawInline">
     <RawInlineMenu :editor="editor" :sortable="sortable" @raw-inline-selected="insertRawInline" />
   </ToolbarButton>
 </template>
@@ -22,7 +22,7 @@ export default {
     ToolbarButton,
     RawInlineMenu,
   },
-  props: ['editor', 'sortable'],
+  props: ['editor', 'sortable', 'icon'],
   computed: {
     configuration() {
       return getEditorConfiguration(this.editor)

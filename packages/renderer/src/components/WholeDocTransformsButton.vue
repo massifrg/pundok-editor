@@ -13,7 +13,7 @@
         rounded
         color="red"
       />
-      <q-icon v-else name="document_transform" />
+      <q-icon v-else :name="icon || 'document_transform'" />
     </q-btn>
     <q-btn-dropdown
       ref="menu"
@@ -158,7 +158,7 @@ const rememberedParameterValues = new Map<string, ParameterType>();
 
 export default {
   components: { ParameterTreeEditor, TransformationDialog },
-  props: ['editor', 'transformationLog', 'transformationFailed'],
+  props: ['editor', 'transformationLog', 'transformationFailed', 'icon'],
   computed: {
     ...mapState(useActions, ['remoteWorkInProgress']),
     ...mapState(useBackend, ['backend']),

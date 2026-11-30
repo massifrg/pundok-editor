@@ -1,5 +1,5 @@
 <template>
-  <ToolbarButton icon="markdown" :title="$t('toolbarButtons.markdown')" @click="editorVisible = true">
+  <ToolbarButton :icon="icon || 'markdown'" :title="$t('toolbarButtons.markdown')" @click="editorVisible = true">
     <q-dialog v-model="editorVisible" full-width full-height no-esc-dismiss>
       <q-card>
         <q-card-section>
@@ -42,7 +42,7 @@ import { BackendFeedbackActionProps, FeedbackMessage, SetContentActionProps } fr
 import { setupQuasarIcons } from './helpers/quasarIcons';
 
 export default defineComponent({
-  props: ['editor'],
+  props: ['editor', 'icon'],
   components: {
     "Codemirror": defineAsyncComponent(() => import('vue-codemirror').then(m => m.Codemirror)),
     ToolbarButton,

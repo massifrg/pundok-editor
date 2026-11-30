@@ -1,12 +1,14 @@
 <template>
   <div class="expandable-button-set">
     <template v-for="button in defaultButtons" :key="button.name">
-      <slot
-        name="button"
-        :button="button"
-        :visible="isVisible(button)"
-        :collapse="() => collapse(button.name)"
-      />
+      <span class="button-slot" @click.capture="collapse(button.name)">
+        <slot
+          name="button"
+          :button="button"
+          :visible="isVisible(button)"
+          :collapse="() => collapse(button.name)"
+        />
+      </span>
       <span
         v-if="button.separatorAfter && additionalButtonsExpanded"
         class="button-separator"
@@ -39,11 +41,15 @@ import ToolbarButton from './ToolbarButton.vue';
 export type ButtonDefinition = {
   name: string;
   visible: boolean;
+  icon?: string;
   separatorAfter?: boolean;
 };
 
 const props = defineProps<{ defaultButtons: ButtonDefinition[] }>();
-const emit = defineEmits<{ 'expanded-change': [] }>();
+const emit = defineEmits<{
+  'expanded-change': [];
+  'visible-buttons-change': [buttonNames: string[]];
+}>();
 const defaultButtons = toRef(props, 'defaultButtons');
 const additionalButtonsExpanded = ref(false);
 const additionalButtonsPersistent = ref(false);
@@ -88,7 +94,22 @@ function collapse(buttonName: string) {
   clearAdditionalButtonsTimer();
   additionalButtonsExpanded.value = false;
   additionalButtonsPersistent.value = false;
+  const button = defaultButtons.value.find(
+    (candidate) => candidate.name === buttonName,
+  );
+  if (
+    !button ||
+    button.visible ||
+    visibleAdditionalButtons.value.has(buttonName)
+  )
+    return;
   visibleAdditionalButtons.value.add(buttonName);
+  emit(
+    'visible-buttons-change',
+    defaultButtons.value
+      .filter((button) => visibleAdditionalButtons.value.has(button.name))
+      .map((button) => button.name),
+  );
 }
 
 watch(additionalButtonsExpanded, () => emit('expanded-change'), {
@@ -104,6 +125,10 @@ onBeforeUnmount(clearAdditionalButtonsTimer);
   flex: 0 0 auto;
   align-items: center;
   gap: 0.2rem;
+}
+
+.button-slot {
+  display: contents;
 }
 
 .expand-button {

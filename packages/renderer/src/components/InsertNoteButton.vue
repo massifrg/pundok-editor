@@ -1,5 +1,5 @@
 <template>
-  <q-btn-dropdown auto-close icon="note_add" color="grey-5" split dense size="sm" dropdown-icon="menu_down"
+  <q-btn-dropdown auto-close :icon="icon || 'note_add'" color="grey-5" split dense size="sm" dropdown-icon="menu_down"
     :title="title" :disable-main-btn="disabled" :disable-dropdown="disabled" @click="$emit('insertNote')">
     <q-list>
       <q-item v-for="nt in noteTypes" :key="nt" density="compact" :value="nt" :title="`insert a new ${nt}`" dense
@@ -43,7 +43,7 @@ import { getEditorConfiguration } from '../schema';
 import { setViewActionCloseNotes, setViewActionExpandNotes } from '../actions';
 
 export default {
-  props: ['editor', 'disabled', 'shortcut'],
+  props: ['editor', 'disabled', 'shortcut', 'icon'],
   emits: ['insertNote'],
   components: {
     ToolbarButton

@@ -1,5 +1,5 @@
 <template>
-  <ToolbarButton icon="code_block_tags" title="insert or convert a RawBlock">
+  <ToolbarButton :icon="icon || 'code_block_tags'" title="insert or convert a RawBlock">
     <q-popup-proxy @update:model-value="popupStateChange">
       <q-splitter v-model="splitterModel" style="min-width: 400px">
         <template v-slot:before>
@@ -117,7 +117,7 @@ export default {
   components: {
     ToolbarButton,
   },
-  props: ['editor', 'sortable'],
+  props: ['editor', 'sortable', 'icon'],
   data() {
     return {
       tic: 0,

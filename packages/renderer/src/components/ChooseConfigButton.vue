@@ -1,7 +1,7 @@
 <template>
   <q-btn-dropdown v-if="configurations.length > 1" class="toolbar-button"
     :label="currentProjectName || currentConfigurationName"
-    :title="title" icon="reload_with_other_configuration" dense dropdown-icon="menu_down" @click="" elevation="3"
+    :title="title" :icon="icon || 'reload_with_other_configuration'" dense dropdown-icon="menu_down" @click="" elevation="3"
     size="sm" color="grey-5" auto-close>
     <q-list>
       <q-item v-for="c in otherConfigurations" :key="c.name" clickable :value="c.name" :title="configTitle(c)" dense
@@ -21,7 +21,7 @@ import { ConfigurationSummary } from '../common';
 import { useBackend } from '../stores';
 
 export default {
-  props: ['currentConfigurationName', 'currentProjectName', 'title'],
+  props: ['currentConfigurationName', 'currentProjectName', 'title', 'icon'],
   emits: ['change-configuration'],
   data() {
     return {

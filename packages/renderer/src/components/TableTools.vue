@@ -1,5 +1,5 @@
 <template>
-  <ToolbarButton icon="table" :title="$t('tables.tools')" @click="open()">
+  <ToolbarButton :icon="icon || 'table'" :title="$t('tables.tools')" @click="open()">
     <q-dialog :model-value="visible" :position="dialogPosition" seamless>
       <q-card class="q-pa-sm q-gutter-sm">
         <q-card-section class="q-ma-xs" horizontal>
@@ -279,7 +279,7 @@ type DialogPosition = "top" | "bottom" | "standard" | "right" | "left" | undefin
 type TableConversionMode = 'text2table' | 'table2text'
 
 export default {
-  props: ['editor', 'currentNodesWithPos'],
+  props: ['editor', 'currentNodesWithPos', 'icon'],
   data() {
     return {
       visible: false,

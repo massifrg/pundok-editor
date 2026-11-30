@@ -8,6 +8,7 @@
       @edit-node-or-mark-attributes="editNodeOrMarkAttributes"
       @show-configurations-dialog="visibleConfigurationDialog = true"
       @show-configuration-editor="visibleConfigurationEditor = true" @initialize-git-project="initializeGitProject"
+      @toolbar-visibility-change="toolbarButtonVisibility = $event"
       @manage-git-project="visibleGitChanges = true" @check-git-updates="visibleGitUpdates = true"
       @share-git-project="showGitRepository('publish')" @connect-git-project="showGitRepository('connect')"
       @clone-git-project="showGitRepository('clone')" @reload-with-configuration="reloadWithConfiguration"
@@ -47,7 +48,8 @@
           @new-editor="newSubEditor" @editor-minimized="projectStructureEditorMinimized = $event" />
         <ProjectConfigEditorDialog :visible="visibleConfigurationEditor" :editor="editor"
           :configuration="docState()?.project?.editorConfig || {}" :project="docState()?.project"
-          :project-configurations="docState()?.project?.configurations || []" @save="saveProject"
+          :project-configurations="docState()?.project?.configurations || []"
+          :current-toolbar-buttons="toolbarButtonVisibility" @save="saveProject"
           @close="visibleConfigurationEditor = false" />
         <NewProjectDialog :editor="editor" :visible="visibleNewProjectDialog"
           @close="visibleNewProjectDialog = false" />
@@ -99,6 +101,7 @@ import {
   type OutputConverter,
   type PundokEditorConfig,
   type PundokEditorProject,
+  type ToolbarButtonDef,
   EditorKeyType,
   ProjectComponent,
   DocumentContext,
@@ -276,6 +279,7 @@ export default {
       visibleProjectStructureDialog: false,
       projectStructureEditorMinimized: false,
       visibleConfigurationEditor: false,
+      toolbarButtonVisibility: [] as ToolbarButtonDef[],
       projectStructureEditorKey: undefined as EditorKeyType | undefined,
       visibleNewProjectDialog: false,
       visibleGitChanges: false,

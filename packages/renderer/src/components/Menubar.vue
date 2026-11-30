@@ -30,29 +30,32 @@
         @click="$emit('toggleSearchAndReplaceDialog')" />
       <span class="button-separator" />
 
-      <ExpandableButtonsSet :default-buttons="documentButtonDefinitions">
+      <ExpandableButtonsSet :default-buttons="documentButtonDefinitions"
+        @visible-buttons-change="recordVisibleToolbarButtons('document', $event)">
         <template #button="{ button, visible, collapse }">
           <OutputRenderersButton v-if="button.name === 'renderings' && visible && gui.renderButton"
             :key="`render-${documentMenuRefreshKey}`" :editor="editor" :rendering-targets="renderingTargets"
-            @render="renderOutput" @stop-rendering="stopRendering" />
-          <InsertDocumentButton v-if="button.name === 'insertDocument' && visible" :editor="editor"
+            :icon="button.icon" @render="renderOutput" @stop-rendering="stopRendering" />
+          <InsertDocumentButton v-if="button.name === 'insertDocument' && visible" :editor="editor" :icon="button.icon"
             @click="collapse" />
           <WholeDocTransformsButton v-if="button.name === 'wholeDocument' && visible" :editor="editor"
-            :transformation-log="transformationLog" :transformation-failed="transformationFailed" />
-          <CodemirrorButton v-if="button.name === 'markdown' && visible" :editor="editor" @click="collapse" />
-          <q-badge v-if="button.name === 'configurationBadge' && visible && gui.showConfiguration &&
+            :icon="button.icon" :transformation-log="transformationLog" :transformation-failed="transformationFailed" />
+          <CodemirrorButton v-if="button.name === 'markdown' && visible" :editor="editor" :icon="button.icon"
+            @click="collapse" />
+          <!-- <q-badge v-if="button.name === 'configurationBadge' && visible && gui.showConfiguration &&
             configSummaries.length === 1" color="accent">
             <b>{{ configuration?.name || 'unknown' }}</b>
-          </q-badge>
-          <ChooseConfigButton v-if="button.name === 'reloadConfiguration' && visible"
+          </q-badge> -->
+          <ChooseConfigButton v-if="button.name === 'reloadConfiguration' && visible" :icon="button.icon"
             :current-configuration-name="configuration?.name" :current-project-name="project?.name"
             :title="$t('document.reloadWithConfiguration')"
             @change-configuration="reloadWithConfigurationAndCollapse($event, collapse)" />
           <ToolbarButton v-if="button.name === 'projectStructure' && visible && gui.projectStructure && project"
-            icon="project_structure" :title="$t('show.projectStructure')" @click="showProjectStructure()" />
+            :icon="button.icon || 'project_structure'" :title="$t('show.projectStructure')"
+            @click="showProjectStructure()" />
           <template v-if="button.name === 'projectRepository' && visible">
-            <q-btn-dropdown v-if="project" :title="$t('projectMenu.title')" icon="menu" color="grey-5" dense size="sm"
-              dropdown-icon="menu_down" @show="refreshGitStatus">
+            <q-btn-dropdown v-if="project" :title="$t('projectMenu.title')" :icon="button.icon || 'menu'" color="grey-5"
+              dense size="sm" dropdown-icon="menu_down" @show="refreshGitStatus">
               <q-list>
                 <q-item clickable v-close-popup @click="showConfigurationEditor()"><q-item-section>{{
                   $t('projectMenu.editConfiguration')
@@ -60,7 +63,7 @@
                 <q-item v-if="!gitManaged" clickable v-close-popup @click="$emit('initializeGitProject')">
                   <q-item-section>{{
                     $t('projectMenu.initializeGit')
-                  }}</q-item-section>
+                    }}</q-item-section>
                 </q-item>
                 <q-item clickable v-close-popup @click="$emit('manageGitProject')"><q-item-section>{{
                   $t('projectMenu.manageChanges')
@@ -79,7 +82,7 @@
                     }}</q-item-section></q-item>
               </q-list>
             </q-btn-dropdown>
-            <ToolbarButton v-else icon="cloud_download" :title="$t('projectMenu.clone')"
+            <ToolbarButton v-else :icon="button.icon || 'cloud_download'" :title="$t('projectMenu.clone')"
               @click="$emit('cloneGitProject')" />
           </template>
         </template>
@@ -95,12 +98,13 @@
     <q-bar v-if="editor" ref="secondRow" class="q-py-xs menubar-second-row">
       <div ref="buttonSetsContainer" class="button-sets-container">
         <ExpandableButtonsSet ref="inlineButtonSet" :default-buttons="inlineButtonDefinitions"
-          @expanded-change="updateBlockButtonsRowAfterRender">
+          @expanded-change="updateBlockButtonsRowAfterRender"
+          @visible-buttons-change="recordVisibleToolbarButtons('inline', $event)">
           <template #button="{ button, visible, collapse }">
-            <ToolbarButton v-if="button.name === 'removeMarks' && visible" icon="marks_clear"
+            <ToolbarButton v-if="button.name === 'removeMarks' && visible" :icon="button.icon || 'marks_clear'"
               :disabled="!editor.can().removeAllMarks()" :title="$t('clearAllMarks')" :shortcut="SK.REMOVE_MARKS"
               @click="editor.chain().removeAllMarks().focus().run()" />
-            <ToolbarButton v-if="button.name === 'emph' && visible" :icon="iconFor('Emph')"
+            <ToolbarButton v-if="button.name === 'emph' && visible" :icon="button.icon || iconFor('Emph')"
               :styleactive="isActive('emph')" :title="toggleLabelForMark('emph')" :shortcut="SK.TOGGLE_EMPH" @click="
                 editor
                   .chain()
@@ -111,7 +115,7 @@
                   .focus()
                   .run()
                 " />
-            <ToolbarButton v-if="button.name === 'strong' && visible" :icon="iconFor('Strong')"
+            <ToolbarButton v-if="button.name === 'strong' && visible" :icon="button.icon || iconFor('Strong')"
               :styleactive="isActive('strong')" :title="toggleLabelForMark('strong')" :shortcut="SK.TOGGLE_STRONG"
               @click="
                 editor
@@ -123,7 +127,7 @@
                   .focus()
                   .run()
                 " />
-            <ToolbarButton v-if="button.name === 'underline' && visible" :icon="iconFor('Underline')"
+            <ToolbarButton v-if="button.name === 'underline' && visible" :icon="button.icon || iconFor('Underline')"
               :styleactive="isActive('underline')" :title="toggleLabelForMark('underline')"
               :shortcut="SK.TOGGLE_UNDERLINE" @click="
                 editor
@@ -136,7 +140,7 @@
                   .run();
               collapse();
               " />
-            <ToolbarButton v-if="button.name === 'strikeout' && visible" :icon="iconFor('Strikeout')"
+            <ToolbarButton v-if="button.name === 'strikeout' && visible" :icon="button.icon || iconFor('Strikeout')"
               :styleactive="isActive('strikeout')" :title="toggleLabelForMark('strikeout')"
               :shortcut="SK.TOGGLE_STRIKEOUT" @click="
                 editor
@@ -149,7 +153,7 @@
                   .run();
               collapse();
               " />
-            <ToolbarButton v-if="button.name === 'superscript' && visible" :icon="iconFor('Superscript')"
+            <ToolbarButton v-if="button.name === 'superscript' && visible" :icon="button.icon || iconFor('Superscript')"
               :styleactive="isActive('superscript')" :title="toggleLabelForMark('superscript')"
               :shortcut="SK.TOGGLE_SUPERSCRIPT" @click="
                 editor
@@ -162,7 +166,7 @@
                   .run();
               collapse();
               " />
-            <ToolbarButton v-if="button.name === 'subscript' && visible" :icon="iconFor('Subscript')"
+            <ToolbarButton v-if="button.name === 'subscript' && visible" :icon="button.icon || iconFor('Subscript')"
               :styleactive="isActive('subscript')" :title="toggleLabelForMark('Subscript')"
               :shortcut="SK.TOGGLE_SUBSCRIPT" @click="
                 editor
@@ -175,7 +179,7 @@
                   .run();
               collapse();
               " />
-            <ToolbarButton v-if="button.name === 'smallcaps' && visible" :icon="iconFor('smallcaps')"
+            <ToolbarButton v-if="button.name === 'smallcaps' && visible" :icon="button.icon || iconFor('smallcaps')"
               :styleactive="isActive('smallcaps')" :title="toggleLabelForMark('smallCaps')"
               :shortcut="SK.TOGGLE_SMALLCAPS" @click="
                 editor
@@ -188,7 +192,8 @@
                   .run();
               collapse();
               " />
-            <ToolbarButton v-if="button.name === 'singleQuoted' && visible" :icon="iconFor('singleQuoted')"
+            <ToolbarButton v-if="button.name === 'singleQuoted' && visible"
+              :icon="button.icon || iconFor('singleQuoted')"
               :styleactive="isActive('quoted', { quoteType: 'SingleQuote' })"
               :title="toggleLabelForMark('singleQuoted')" :shortcut="SK.TOGGLE_SINGLEQUOTE" @click="
                 editor
@@ -201,7 +206,8 @@
                   .run();
               collapse();
               " />
-            <ToolbarButton v-if="button.name === 'doubleQuoted' && visible" :icon="iconFor('doubleQuoted')"
+            <ToolbarButton v-if="button.name === 'doubleQuoted' && visible"
+              :icon="button.icon || iconFor('doubleQuoted')"
               :styleactive="isActive('quoted', { quoteType: 'DoubleQuote' })"
               :title="toggleLabelForMark('doubleQuoted')" :shortcut="SK.TOGGLE_DOUBLEQUOTE" @click="
                 editor
@@ -214,7 +220,7 @@
                   .run();
               collapse();
               " />
-            <ToolbarButton v-if="button.name === 'code' && visible" :icon="iconFor('Code')"
+            <ToolbarButton v-if="button.name === 'code' && visible" :icon="button.icon || iconFor('Code')"
               :styleactive="isActive('code')" :title="toggleLabelForMark('Code')" :shortcut="SK.TOGGLE_CODE" @click="
                 editor
                   .chain()
@@ -226,7 +232,7 @@
                   .run();
               collapse();
               " />
-            <ToolbarButton v-if="button.name === 'link' && visible" :icon="iconFor('Link')"
+            <ToolbarButton v-if="button.name === 'link' && visible" :icon="button.icon || iconFor('Link')"
               :styleactive="isActive('link')" :title="toggleLabelForMark('Link')" :shortcut="SK.TOGGLE_LINK" @click="
                 editor
                   .chain()
@@ -238,7 +244,7 @@
                   .run();
               collapse();
               " />
-            <ToolbarButton v-if="button.name === 'cite' && visible" :icon="iconFor('Cite')"
+            <ToolbarButton v-if="button.name === 'cite' && visible" :icon="button.icon || iconFor('Cite')"
               :styleactive="isActive('cite')" :title="toggleLabelForMark('Cite')" :shortcut="SK.TOGGLE_CITE" @click="
                 editor
                   .chain()
@@ -250,7 +256,7 @@
                   .run();
               collapse();
               " />
-            <ToolbarButton v-if="button.name === 'math' && visible" :icon="iconFor('Math')"
+            <ToolbarButton v-if="button.name === 'math' && visible" :icon="button.icon || iconFor('Math')"
               :styleactive="isActive('math')" :title="toggleLabelForMark('Math')" :shortcut="SK.TOGGLE_MATH" @click="
                 editor
                   .chain()
@@ -262,7 +268,7 @@
                   .run();
               collapse();
               " />
-            <ToolbarButton v-if="button.name === 'lowercase' && visible" icon="case_to_lower"
+            <ToolbarButton v-if="button.name === 'lowercase' && visible" :icon="button.icon || 'case_to_lower'"
               :title="$t('capitalize.lower')" :shortcut="SK.LOWERCASE" @click="
                 editor
                   .chain()
@@ -271,7 +277,7 @@
                   .run();
               collapse();
               " />
-            <ToolbarButton v-if="button.name === 'uppercase' && visible" icon="case_to_upper"
+            <ToolbarButton v-if="button.name === 'uppercase' && visible" :icon="button.icon || 'case_to_upper'"
               :title="$t('capitalize.upper')" :shortcut="SK.UPPERCASE" @click="
                 editor
                   .chain()
@@ -280,8 +286,9 @@
                   .run();
               collapse();
               " />
-            <ToolbarButton v-if="button.name === 'uppercasefirst' && visible" icon="case_to_upperfirst"
-              :title="$t('capitalize.upperFirst')" :shortcut="SK.UPPERCASEFIRST" @click="
+            <ToolbarButton v-if="button.name === 'uppercasefirst' && visible"
+              :icon="button.icon || 'case_to_upperfirst'" :title="$t('capitalize.upperFirst')"
+              :shortcut="SK.UPPERCASEFIRST" @click="
                 editor
                   .chain()
                   .runRepeatableCommand(
@@ -296,17 +303,19 @@
         </ExpandableButtonsSet>
         <q-space />
         <ExpandableButtonsSet ref="insertButtonSet" :default-buttons="insertButtonDefinitions"
-          @expanded-change="updateBlockButtonsRowAfterRender">
+          @expanded-change="updateBlockButtonsRowAfterRender"
+          @visible-buttons-change="recordVisibleToolbarButtons('insert', $event)">
           <template #button="{ button, visible, collapse }">
             <IndicesButtons v-if="button.name === 'indices' && visible" :editor="editor" size="xs"
               button-style="menubar" @index-added="collapse" />
-            <ImageButton v-if="button.name === 'image' && visible" :editor="editor" @click="collapse" />
-            <InsertNoteButton v-if="button.name === 'insertNote' && visible" :editor="editor"
+            <ImageButton v-if="button.name === 'image' && visible" :editor="editor" :icon="button.icon"
+              @click="collapse" />
+            <InsertNoteButton v-if="button.name === 'insertNote' && visible" :editor="editor" :icon="button.icon"
               :disabled="!editor.can().insertNote()" :shortcut="SK.INSERT_NOTE"
               @insert-note="insertNoteAndCollapse($event, collapse)" />
             <RawInlineButton v-if="button.name === 'rawInline' && visible" :editor="editor" :sortable="true"
-              @click="collapse" />
-            <CharsTableButton v-if="button.name === 'unicodeCharacter' && visible" :editor="editor"
+              :icon="button.icon" @click="collapse" />
+            <CharsTableButton v-if="button.name === 'unicodeCharacter' && visible" :editor="editor" :icon="button.icon"
               @click="collapse" />
           </template>
         </ExpandableButtonsSet>
@@ -328,9 +337,10 @@
       : '#block-buttons-second-row'
       ">
       <ExpandableButtonsSet ref="blockButtonSet" :default-buttons="blockButtonDefinitions"
-        @expanded-change="updateBlockButtonsRowAfterRender">
+        @expanded-change="updateBlockButtonsRowAfterRender"
+        @visible-buttons-change="recordVisibleToolbarButtons('block', $event)">
         <template #button="{ button, visible, collapse }">
-          <ToolbarButton v-if="button.name === 'togglePlain' && visible" icon="toggle_plain"
+          <ToolbarButton v-if="button.name === 'togglePlain' && visible" :icon="button.icon || 'toggle_plain'"
             :disabled="!editor.can().togglePlain()" :shortcut="SK.TOGGLE_PLAIN" :title="$t('togglePlainPara')" @click="
               editor.commands.runRepeatableCommand(
                 'togglePlain',
@@ -338,16 +348,16 @@
               )
               " />
           <CustomWrapperMenu v-if="button.name === 'div' && visible" :editor="editor" wrapper-type-name="div"
-            pandoc-type="Div" :shortcut="SK.TOGGLE_DIV" @click="collapse" />
+            :wrap-icon="button.icon" pandoc-type="Div" :shortcut="SK.TOGGLE_DIV" @click="collapse" />
           <CustomWrapperMenu v-if="button.name === 'figure' && visible" :editor="editor" wrapper-type-name="figure"
-            pandoc-type="Figure" :shortcut="SK.TOGGLE_FIGURE" wrap-icon="figure_wrap" unwrap-icon="figure_unwrap"
-            @click="collapse" />
-          <ToolbarButton v-if="button.name === 'caption' && visible && inFigure()" icon="caption"
+            pandoc-type="Figure" :shortcut="SK.TOGGLE_FIGURE" :wrap-icon="button.icon || 'figure_wrap'"
+            unwrap-icon="figure_unwrap" @click="collapse" />
+          <ToolbarButton v-if="button.name === 'caption' && visible && inFigure()" :icon="button.icon || 'caption'"
             :title="$t('wrapIn.Caption')" @click="
               wrapInFigureCaption();
             collapse();
             " />
-          <ToolbarButton v-if="button.name === 'blockquote' && visible" icon="blockquote"
+          <ToolbarButton v-if="button.name === 'blockquote' && visible" :icon="button.icon || 'blockquote'"
             :title="toggleLabelForNode('blockquote')" :shortcut="SK.TOGGLE_BLOCKQUOTE"
             :disabled="!editor.can().toggleBlockquote()" @click="
               editor
@@ -360,7 +370,7 @@
                 .run();
             collapse();
             " />
-          <ToolbarButton v-if="button.name === 'bulletlist' && visible" icon="bulletlist"
+          <ToolbarButton v-if="button.name === 'bulletlist' && visible" :icon="button.icon || 'bulletlist'"
             :title="toggleLabelForNode('bulletList')" :shortcut="SK.TOGGLE_BULLETLIST"
             :disabled="!editor.can().toggleBulletList()" @click="
               editor
@@ -373,7 +383,7 @@
                 .run();
             collapse();
             " />
-          <ToolbarButton v-if="button.name === 'orderedlist' && visible" icon="orderedlist"
+          <ToolbarButton v-if="button.name === 'orderedlist' && visible" :icon="button.icon || 'orderedlist'"
             :title="toggleLabelForNode('orderedList')" :shortcut="SK.TOGGLE_ORDEREDLIST"
             :disabled="!editor.can().toggleOrderedList()" @click="
               editor
@@ -386,9 +396,9 @@
                 .run();
             collapse();
             " />
-          <TableTools v-if="button.name === 'tableTools' && visible" :editor="editor"
+          <TableTools v-if="button.name === 'tableTools' && visible" :editor="editor" :icon="button.icon"
             :current-nodes-with-pos="currentNodesWithPos" @click="collapse" />
-          <ToolbarButton v-if="button.name === 'horizontalRule' && visible" icon="horizontal_rule"
+          <ToolbarButton v-if="button.name === 'horizontalRule' && visible" :icon="button.icon || 'horizontal_rule'"
             :title="$t('insert.HorizontalRule')" :disabled="!editor.can().setHorizontalRule()" @click="
               editor.commands.runRepeatableCommand(
                 'setHorizontalRule',
@@ -397,7 +407,7 @@
             collapse();
             " />
           <RawBlockMenu v-if="button.name === 'rawBlock' && visible" :editor="editor" :sortable="true"
-            @click="collapse" />
+            :icon="button.icon" @click="collapse" />
         </template>
       </ExpandableButtonsSet>
     </Teleport>
@@ -470,6 +480,7 @@ import {
 import ExportProgress from './ExportProgress.vue';
 import OpenButton from './OpenButton.vue';
 import { showDocStateDialog } from './helpers';
+import { configuredToolbarButtonDefinitions } from './toolbarButtonDefinitions';
 // import { SK } from '../common'
 
 const CodemirrorButton = defineAsyncComponent(
@@ -480,72 +491,6 @@ const CharsTableButton = defineAsyncComponent(
 );
 const TableTools = defineAsyncComponent(() => import('./TableTools.vue'));
 
-function toolbarButtonDefinitions<
-  T extends { name: string; visible: boolean },
->(
-  group: ToolbarButtonGroup,
-  defaults: T[],
-  configured?: ToolbarButtonDef[],
-): T[] {
-  const overrides = new Map(
-    (configured || [])
-      .filter((button) => button.group === group)
-      .map((button) => [button.name, button]),
-  );
-  return defaults.map((definition) => {
-    const visible = overrides.get(definition.name)?.visible;
-    return visible === undefined ? definition : { ...definition, visible };
-  });
-}
-
-const defaultDocumentButtonDefinitions = [
-  { name: 'renderings', visible: true },
-  { name: 'insertDocument', visible: false },
-  { name: 'wholeDocument', visible: true },
-  { name: 'markdown', visible: false },
-  { name: 'configurationBadge', visible: true },
-  { name: 'reloadConfiguration', visible: false },
-  { name: 'projectStructure', visible: true },
-  { name: 'projectRepository', visible: true },
-];
-const defaultInlineButtonDefinitions = [
-  { name: 'removeMarks', visible: true },
-  { name: 'emph', visible: true },
-  { name: 'strong', visible: true },
-  { name: 'underline', visible: false },
-  { name: 'strikeout', visible: false },
-  { name: 'superscript', visible: false },
-  { name: 'subscript', visible: false },
-  { name: 'smallcaps', visible: false },
-  { name: 'singleQuoted', visible: false },
-  { name: 'doubleQuoted', visible: false },
-  { name: 'code', visible: false },
-  { name: 'link', visible: false },
-  { name: 'cite', visible: false },
-  { name: 'math', visible: false },
-  { name: 'lowercase', visible: false },
-  { name: 'uppercase', visible: false },
-  { name: 'uppercasefirst', visible: false },
-];
-const defaultInsertButtonDefinitions = [
-  { name: 'indices', visible: false },
-  { name: 'image', visible: false },
-  { name: 'insertNote', visible: false },
-  { name: 'rawInline', visible: true },
-  { name: 'unicodeCharacter', visible: false },
-];
-const defaultBlockButtonDefinitions = [
-  { name: 'togglePlain', visible: true },
-  { name: 'div', visible: true, separatorAfter: true },
-  { name: 'figure', visible: false },
-  { name: 'caption', visible: false },
-  { name: 'blockquote', visible: false },
-  { name: 'bulletlist', visible: false },
-  { name: 'orderedlist', visible: false, separatorAfter: true },
-  { name: 'tableTools', visible: false, separatorAfter: true },
-  { name: 'horizontalRule', visible: false },
-  { name: 'rawBlock', visible: false },
-];
 export default {
   components: {
     BreadCrumb,
@@ -588,6 +533,7 @@ export default {
     // 'exportAgain',
     'showConfigurationsDialog',
     'showConfigurationEditor',
+    'toolbar-visibility-change',
     'initializeGitProject',
     'manageGitProject',
     'checkGitUpdates',
@@ -604,6 +550,7 @@ export default {
     return {
       version: getPundokVersion(),
       configSummaries: [] as ConfigurationSummary[],
+      visibleToolbarButtons: [] as ToolbarButtonDef[],
       globalProceduresDialogVisible: false,
       gitManaged: true,
       blockButtonsInThirdRow: false,
@@ -644,30 +591,26 @@ export default {
       return getEditorConfiguration(this.editor);
     },
     documentButtonDefinitions() {
-      return toolbarButtonDefinitions(
+      return configuredToolbarButtonDefinitions(
         'document',
-        defaultDocumentButtonDefinitions,
         this.configuration?.toolbar?.buttons,
       );
     },
     inlineButtonDefinitions() {
-      return toolbarButtonDefinitions(
+      return configuredToolbarButtonDefinitions(
         'inline',
-        defaultInlineButtonDefinitions,
         this.configuration?.toolbar?.buttons,
       );
     },
     insertButtonDefinitions() {
-      return toolbarButtonDefinitions(
+      return configuredToolbarButtonDefinitions(
         'insert',
-        defaultInsertButtonDefinitions,
         this.configuration?.toolbar?.buttons,
       );
     },
     blockButtonDefinitions() {
-      return toolbarButtonDefinitions(
+      return configuredToolbarButtonDefinitions(
         'block',
-        defaultBlockButtonDefinitions,
         this.configuration?.toolbar?.buttons,
       );
     },
@@ -752,6 +695,16 @@ export default {
     this.blockButtonsResizeObserver?.disconnect();
   },
   methods: {
+    recordVisibleToolbarButtons(
+      group: ToolbarButtonGroup,
+      buttonNames: string[],
+    ) {
+      this.visibleToolbarButtons = [
+        ...this.visibleToolbarButtons.filter((button) => button.group !== group),
+        ...buttonNames.map((name) => ({ name, group, visible: true })),
+      ];
+      this.$emit('toolbar-visibility-change', this.visibleToolbarButtons);
+    },
     elementForRef(value: unknown): HTMLElement | undefined {
       if (value instanceof HTMLElement) return value;
       if (value && typeof value === 'object' && '$el' in value) {

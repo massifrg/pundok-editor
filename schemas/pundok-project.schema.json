@@ -1373,6 +1373,9 @@
         "group": {
           "$ref": "#/definitions/ToolbarButtonGroup"
         },
+        "icon": {
+          "type": "string"
+        },
         "name": {
           "description": "The name of this object.",
           "type": "string"
