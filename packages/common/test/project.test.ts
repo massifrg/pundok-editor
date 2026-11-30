@@ -212,7 +212,12 @@ describe('project utilities', () => {
         workingFormat: 'markdown',
         toolbar: {
           buttons: [
-            { name: 'markdown', group: 'document', visible: true },
+            {
+              name: 'markdown',
+              group: 'document',
+              visible: true,
+              props: { mode: 'preview' },
+            },
           ],
         },
       },
@@ -251,6 +256,9 @@ describe('project utilities', () => {
         (item: { name: string }) => item.name,
       ),
     ).toEqual(['a-search', 'a-search-later', 'z-selection', 'z-filter']);
+    expect(serialized.editorConfig.toolbar.buttons[0].props).toEqual({
+      mode: 'preview',
+    });
   });
 
   describe('project configuration computation', () => {

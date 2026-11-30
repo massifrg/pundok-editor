@@ -433,9 +433,23 @@
       "description": "Override the default visibility of toolbar buttons for this project.",
       "saveCurrentVisibility": "Save current buttons' visibility",
       "icon": "Icon name or SVG path",
+      "fitSvgToIcon": "Fit SVG to icon",
       "visible": "Visible",
       "visibleByDefault": "Visible by default",
       "hiddenByDefault": "Hidden by default",
+      "customButton": {
+        "add": "Add custom inline button",
+        "title": "Custom inline button",
+        "name": "Button name",
+        "nameRequired": "A button name is required",
+        "nameExists": "A button with this name already exists",
+        "description": "Description",
+        "customStyle": "Custom style",
+        "customClass": "Custom class",
+        "setCustomStyle": "Set custom style",
+        "setCustomClass": "Set class and attributes",
+        "attributes": "Attributes associated with the custom class"
+      },
       "groups": {
         "document": "Document",
         "inline": "Inline",

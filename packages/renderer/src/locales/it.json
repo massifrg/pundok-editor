@@ -432,9 +432,23 @@
       "description": "Sovrascrivi la visibilità predefinita dei pulsanti della barra degli strumenti per questo progetto.",
       "saveCurrentVisibility": "Salva la visibilità attuale dei pulsanti",
       "icon": "Nome icona o percorso SVG",
+      "fitSvgToIcon": "Adatta SVG all'icona",
       "visible": "Visibile",
       "visibleByDefault": "Visibile per impostazione predefinita",
       "hiddenByDefault": "Nascosto per impostazione predefinita",
+      "customButton": {
+        "add": "Aggiungi un pulsante inline personalizzato",
+        "title": "Pulsante inline personalizzato",
+        "name": "Nome del pulsante",
+        "nameRequired": "È richiesto un nome per il pulsante",
+        "nameExists": "Esiste già un pulsante con questo nome",
+        "description": "Descrizione",
+        "customStyle": "Stile personalizzato",
+        "customClass": "Classe personalizzata",
+        "setCustomStyle": "Imposta stile personalizzato",
+        "setCustomClass": "Imposta classe e attributi",
+        "attributes": "Attributi associati alla classe personalizzata"
+      },
       "groups": {
         "document": "Documento",
         "inline": "In linea",

@@ -38,7 +38,7 @@
             :icon="button.icon" @render="renderOutput" @stop-rendering="stopRendering" />
           <InsertDocumentButton v-if="button.name === 'insertDocument' && visible" :editor="editor" :icon="button.icon"
             @click="collapse" />
-          <WholeDocTransformsButton v-if="button.name === 'wholeDocument' && visible" :editor="editor"
+          <WholeDocTransformsButton v-if="button.name === 'documentTransform' && visible" :editor="editor"
             :icon="button.icon" :transformation-log="transformationLog" :transformation-failed="transformationFailed" />
           <CodemirrorButton v-if="button.name === 'markdown' && visible" :editor="editor" :icon="button.icon"
             @click="collapse" />
@@ -299,6 +299,9 @@
                   .run();
               collapse();
               " />
+            <ToolbarButton v-if="isCustomInlineButton(button) && visible"
+              :icon="button.icon || mdiTagText" :title="button.description || button.name"
+              @click="applyCustomInlineButton(button, collapse)" />
           </template>
         </ExpandableButtonsSet>
         <q-space />
@@ -426,6 +429,7 @@ setupQuasarIcons();
 <script lang="ts">
 import { defineAsyncComponent } from 'vue';
 import type { Node, Mark } from '@tiptap/pm/model';
+import { mdiTagText } from '@mdi/js';
 import { MarkRange, NodeWithPos } from '@tiptap/vue-3';
 import BreadCrumb from './BreadCrumb.vue';
 import ChooseConfigButton from './ChooseConfigButton.vue';
@@ -457,10 +461,12 @@ import {
   NODE_NAME_PARAGRAPH,
   type ToolbarButtonDef,
   type ToolbarButtonGroup,
+  type SetSpanActionProps,
   getPundokVersion,
 } from '../common';
 import { useActions, useBackend } from '../stores';
 import {
+  ACTION_SET_SPAN,
   setActionNewEmptyDocument,
   setActionShowProjectStructureDialog,
 } from '../actions';
@@ -480,7 +486,11 @@ import {
 import ExportProgress from './ExportProgress.vue';
 import OpenButton from './OpenButton.vue';
 import { showDocStateDialog } from './helpers';
-import { configuredToolbarButtonDefinitions } from './toolbarButtonDefinitions';
+import {
+  DEFAULT_TOOLBAR_BUTTONS,
+  configuredToolbarButtonDefinitions,
+  type ToolbarButtonDefinition,
+} from './toolbarButtonDefinitions';
 // import { SK } from '../common'
 
 const CodemirrorButton = defineAsyncComponent(
@@ -549,6 +559,7 @@ export default {
   data() {
     return {
       version: getPundokVersion(),
+      mdiTagText,
       configSummaries: [] as ConfigurationSummary[],
       visibleToolbarButtons: [] as ToolbarButtonDef[],
       globalProceduresDialogVisible: false,
@@ -695,6 +706,35 @@ export default {
     this.blockButtonsResizeObserver?.disconnect();
   },
   methods: {
+    isCustomInlineButton(button: ToolbarButtonDefinition): boolean {
+      return (
+        !!button.props &&
+        !DEFAULT_TOOLBAR_BUTTONS.inline.some(
+          (definition) => definition.name === button.name,
+        )
+      );
+    },
+    applyCustomInlineButton(
+      button: ToolbarButtonDefinition,
+      collapse: () => void,
+    ) {
+      const storedProps = button.props || {};
+      const props = {
+        classes: [],
+        alternativeIndex: -1,
+        ...storedProps,
+        attrs:
+          (storedProps.attributes as Record<string, string> | undefined) ||
+          (storedProps.attrs as Record<string, string> | undefined) ||
+          {},
+      } as SetSpanActionProps;
+      this.editor
+        .chain()
+        .focus()
+        .applyActions([{ name: ACTION_SET_SPAN.name, props }])
+        .run();
+      collapse();
+    },
     recordVisibleToolbarButtons(
       group: ToolbarButtonGroup,
       buttonNames: string[],

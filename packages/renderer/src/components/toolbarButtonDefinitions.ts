@@ -23,7 +23,7 @@ export const DEFAULT_TOOLBAR_BUTTONS: Record<
       icon: 'add_document',
     },
     {
-      name: 'wholeDocument',
+      name: 'documentTransform',
       group: 'document',
       visible: true,
       icon: 'document_transform',
@@ -178,12 +178,29 @@ export function configuredToolbarButtonDefinitions(
       .filter((button) => button.group === group)
       .map((button) => [button.name, button]),
   );
-  return DEFAULT_TOOLBAR_BUTTONS[group].map((definition) => {
+  const definitions = DEFAULT_TOOLBAR_BUTTONS[group].map((definition) => {
     const override = overrides.get(definition.name);
     return {
       ...definition,
       ...(override?.visible !== undefined && { visible: override.visible }),
       ...(override?.icon !== undefined && { icon: override.icon }),
+      ...(override?.props !== undefined && { props: override.props }),
     };
   });
+  const defaultNames = new Set(
+    DEFAULT_TOOLBAR_BUTTONS[group].map((definition) => definition.name),
+  );
+  const custom = (configured || [])
+    .filter(
+      (button) =>
+        group === 'inline' &&
+        button.group === group &&
+        !!button.props &&
+        !defaultNames.has(button.name),
+    )
+    .map((button) => ({
+      ...button,
+      visible: button.visible ?? true,
+    }));
+  return [...definitions, ...custom];
 }

@@ -1535,6 +1535,9 @@
           "description": "The name of this object.",
           "type": "string"
         },
+        "props": {
+          "type": "object"
+        },
         "visible": {
           "type": "boolean"
         }

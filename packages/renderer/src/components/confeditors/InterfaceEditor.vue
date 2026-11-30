@@ -30,12 +30,14 @@
       bordered
     >
       <q-list separator>
-        <q-item
-          v-for="button in DEFAULT_TOOLBAR_BUTTONS[group]"
-          :key="button.name"
-        >
+        <q-item v-for="button in buttonsForGroup(group)" :key="button.name">
           <q-item-section avatar>
-            <q-icon :name="buttonIcon(button) || 'help'" />
+            <q-icon
+              :name="
+                buttonIcon(button) ||
+                (isCustomButton(button) ? mdiTagText : 'help')
+              "
+            />
           </q-item-section>
           <q-item-section>
             <q-item-label>{{ button.name }}</q-item-label>
@@ -55,6 +57,29 @@
               dense
               clearable
               @update:model-value="setButtonIcon(button, String($event || ''))"
+            >
+              <template #append>
+                <q-btn
+                  dense
+                  flat
+                  :icon="mdiFitToPage"
+                  :title="$t('configEditor.interface.fitSvgToIcon')"
+                  :disable="!isSvgPathIcon(buttonIcon(button))"
+                  @click="fitButtonIcon(button)"
+                />
+              </template>
+            </q-input>
+          </q-item-section>
+          <q-item-section v-if="isCustomButton(button)" side>
+            <q-btn dense flat icon="edit" @click="editCustomButton(button)" />
+          </q-item-section>
+          <q-item-section v-if="isCustomButton(button)" side>
+            <q-btn
+              dense
+              flat
+              icon="delete"
+              color="negative"
+              @click="removeCustomButton(button)"
             />
           </q-item-section>
           <q-item-section side>
@@ -66,25 +91,90 @@
           </q-item-section>
         </q-item>
       </q-list>
+      <q-card-actions v-if="group === 'inline'" align="center">
+        <q-btn
+          icon="add"
+          color="primary"
+          :label="$t('configEditor.interface.customButton.add')"
+          @click="openCustomButtonEditor()"
+        />
+      </q-card-actions>
     </q-expansion-item>
+
+    <CustomInlineButtonEditor
+      v-if="customButtonEditorVisible"
+      :editor="editor"
+      :button="editedCustomButton"
+      :custom-styles="customStyles"
+      :custom-classes="customClasses"
+      :existing-names="customButtonNames"
+      @save="saveCustomButton"
+      @cancel="customButtonEditorVisible = false"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import type { PundokEditorInterface, ToolbarButtonDef } from '../../common';
+import { computed, ref } from 'vue';
+import { mdiFitToPage, mdiTagText } from '@mdi/js';
+import { normalizeSvgIconPath } from '../helpers/svg';
+import type { Editor } from '@tiptap/vue-3';
+import type {
+  CustomClass,
+  CustomStyleDef,
+  PundokEditorInterface,
+  ToolbarButtonDef,
+  ToolbarButtonGroup,
+} from '../../common';
 import {
   DEFAULT_TOOLBAR_BUTTONS,
   TOOLBAR_BUTTON_GROUPS,
   type ToolbarButtonDefinition,
 } from '../toolbarButtonDefinitions';
+import CustomInlineButtonEditor from './CustomInlineButtonEditor.vue';
 
 const props = defineProps<{
+  editor: Editor;
   modelValue?: PundokEditorInterface['toolbar'];
   currentButtons?: ToolbarButtonDef[];
+  customStyles: CustomStyleDef[];
+  customClasses: CustomClass[];
 }>();
 const emit = defineEmits<{
   'update:modelValue': [value: PundokEditorInterface['toolbar']];
 }>();
+
+const customButtonEditorVisible = ref(false);
+const editedCustomButton = ref<ToolbarButtonDef>();
+const editedCustomButtonName = ref<string>();
+const customButtonNames = computed(() =>
+  [
+    ...DEFAULT_TOOLBAR_BUTTONS.inline.map((button) => button.name),
+    ...(props.modelValue?.buttons || [])
+      .filter((button) => button.group === 'inline')
+      .map((button) => button.name),
+  ].filter((name, index, all) => all.indexOf(name) === index),
+);
+
+function isCustomButton(button: ToolbarButtonDef): boolean {
+  return (
+    !DEFAULT_TOOLBAR_BUTTONS[button.group].some(
+      (definition) => definition.name === button.name,
+    ) && !!button.props
+  );
+}
+
+function buttonsForGroup(group: ToolbarButtonGroup): ToolbarButtonDefinition[] {
+  return [
+    ...DEFAULT_TOOLBAR_BUTTONS[group],
+    ...(props.modelValue?.buttons || [])
+      .filter((button) => button.group === group && isCustomButton(button))
+      .map((button) => ({
+        ...button,
+        visible: button.visible ?? true,
+      })),
+  ];
+}
 
 function configuredButton(
   button: ToolbarButtonDefinition,
@@ -101,6 +191,15 @@ function buttonVisibility(button: ToolbarButtonDefinition): boolean {
 
 function buttonIcon(button: ToolbarButtonDefinition): string | undefined {
   return configuredButton(button)?.icon ?? button.icon;
+}
+
+function isSvgPathIcon(icon?: string): boolean {
+  return !!icon && /^\s*[Mm]/.test(icon);
+}
+
+function fitButtonIcon(button: ToolbarButtonDefinition): void {
+  const icon = buttonIcon(button);
+  if (isSvgPathIcon(icon)) setButtonIcon(button, normalizeSvgIconPath(icon!));
 }
 
 function replaceButtons(buttons: ToolbarButtonDef[]): void {
@@ -126,11 +225,14 @@ function setButtonVisibility(
       group: button.group,
       visible,
     });
-  } else if (configured?.icon !== undefined) {
+  } else if (
+    configured?.icon !== undefined ||
+    configured?.props !== undefined
+  ) {
     remaining.push({
+      ...configured,
       name: button.name,
       group: button.group,
-      icon: configured.icon,
     });
   }
   replaceButtons(remaining);
@@ -148,7 +250,11 @@ function setButtonIcon(button: ToolbarButtonDefinition, icon: string): void {
   };
   delete next.icon;
   if (icon && icon !== button.icon) next.icon = icon;
-  if (next.visible !== undefined || next.icon !== undefined)
+  if (
+    next.visible !== undefined ||
+    next.icon !== undefined ||
+    next.props !== undefined
+  )
     remaining.push(next);
   replaceButtons(remaining);
 }
@@ -176,5 +282,38 @@ function saveCurrentVisibility(): void {
     else buttons.push(override);
   }
   replaceButtons(buttons);
+}
+
+function openCustomButtonEditor(): void {
+  editedCustomButton.value = undefined;
+  editedCustomButtonName.value = undefined;
+  customButtonEditorVisible.value = true;
+}
+
+function editCustomButton(button: ToolbarButtonDef): void {
+  editedCustomButton.value = configuredButton(
+    button as ToolbarButtonDefinition,
+  );
+  editedCustomButtonName.value = button.name;
+  customButtonEditorVisible.value = true;
+}
+
+function removeCustomButton(button: ToolbarButtonDef): void {
+  replaceButtons(
+    (props.modelValue?.buttons || []).filter(
+      (candidate) => candidate.name !== button.name,
+    ),
+  );
+}
+
+function saveCustomButton(button: ToolbarButtonDef): void {
+  const buttons = (props.modelValue?.buttons || []).filter(
+    (candidate) =>
+      candidate.name !== button.name &&
+      candidate.name !== editedCustomButtonName.value,
+  );
+  buttons.push(button);
+  replaceButtons(buttons);
+  customButtonEditorVisible.value = false;
 }
 </script>

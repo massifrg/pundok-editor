@@ -36,12 +36,11 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, ref, toRef, watch } from 'vue';
+import type { ToolbarButtonDef } from '../common';
 import ToolbarButton from './ToolbarButton.vue';
 
-export type ButtonDefinition = {
-  name: string;
+export type ButtonDefinition = ToolbarButtonDef & {
   visible: boolean;
-  icon?: string;
   separatorAfter?: boolean;
 };
 

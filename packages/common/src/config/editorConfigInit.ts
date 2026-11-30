@@ -27,6 +27,7 @@ export interface ToolbarButtonDef extends NamedAndDescribed {
   group: ToolbarButtonGroup;
   visible?: boolean;
   icon?: string;
+  props?: Record<string, any>;
 }
 
 export interface PundokEditorInterface {

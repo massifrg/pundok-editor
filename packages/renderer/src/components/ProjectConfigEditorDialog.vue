@@ -144,7 +144,10 @@
             <InterfaceEditor
               v-else-if="tab.name === 'interface'"
               v-model="values.toolbar"
+              :editor="editor"
               :current-buttons="currentToolbarButtons"
+              :custom-styles="availableCustomStyles"
+              :custom-classes="availableCustomClasses"
             />
             <div
               v-for="field in tab.fields"
@@ -728,6 +731,34 @@ export default {
       PundokEditorProject['computedConfig']
     >['customAttributes'] {
       return this.inheritedItems('customAttributes');
+    },
+    availableCustomStyles(): CustomStyleDef[] {
+      return [
+        ...(this.inheritedCustomStyles || []),
+        ...(this.values.customStyles || []),
+      ]
+        .filter(
+          (style, index, all) =>
+            all.findIndex((candidate) => candidate.name === style.name) ===
+            index,
+        )
+        .filter((style) => !this.removedCustomStyles.includes(style.name));
+    },
+    availableCustomClasses(): CustomClass[] {
+      return [
+        ...(this.inheritedCustomClasses || []),
+        ...(this.values.customClasses || []),
+      ]
+        .filter(
+          (customClass, index, all) =>
+            all.findIndex(
+              (candidate) => candidate.name === customClass.name,
+            ) === index,
+        )
+        .filter(
+          (customClass) =>
+            !this.removedCustomClasses.includes(customClass.name),
+        );
     },
     inheritedCustomMetadata(): NonNullable<
       PundokEditorProject['computedConfig']
