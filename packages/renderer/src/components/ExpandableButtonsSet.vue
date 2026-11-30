@@ -98,8 +98,9 @@ function collapse(buttonName: string, event?: MouseEvent) {
   );
   if (!button) return;
   if (event?.ctrlKey) {
-    button.visible = false;
-    visibleAdditionalButtons.value.delete(buttonName);
+    button.visible = !button.visible;
+    if (button.visible) visibleAdditionalButtons.value.add(buttonName);
+    else visibleAdditionalButtons.value.delete(buttonName);
     event.stopPropagation();
     emitVisibleButtonsChange();
     return;
