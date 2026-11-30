@@ -1,7 +1,7 @@
 <template>
   <div class="expandable-button-set">
     <template v-for="button in defaultButtons" :key="button.name">
-      <span class="button-slot" @click.capture="collapse(button.name)">
+      <span class="button-slot" @click.capture="collapse(button.name, $event)">
         <slot
           name="button"
           :button="button"
@@ -89,20 +89,27 @@ function hideAdditionalButtons() {
   additionalButtonsPersistent.value = false;
 }
 
-function collapse(buttonName: string) {
+function collapse(buttonName: string, event?: MouseEvent) {
   clearAdditionalButtonsTimer();
   additionalButtonsExpanded.value = false;
   additionalButtonsPersistent.value = false;
   const button = defaultButtons.value.find(
     (candidate) => candidate.name === buttonName,
   );
-  if (
-    !button ||
-    button.visible ||
-    visibleAdditionalButtons.value.has(buttonName)
-  )
+  if (!button) return;
+  if (event?.ctrlKey) {
+    button.visible = false;
+    visibleAdditionalButtons.value.delete(buttonName);
+    event.stopPropagation();
+    emitVisibleButtonsChange();
     return;
+  }
+  if (button.visible || visibleAdditionalButtons.value.has(buttonName)) return;
   visibleAdditionalButtons.value.add(buttonName);
+  emitVisibleButtonsChange();
+}
+
+function emitVisibleButtonsChange() {
   emit(
     'visible-buttons-change',
     defaultButtons.value
