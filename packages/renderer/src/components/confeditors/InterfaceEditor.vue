@@ -209,40 +209,51 @@ function replaceButtons(buttons: ToolbarButtonDef[]): void {
   );
 }
 
+function updateConfiguredButton(
+  button: ToolbarButtonDefinition,
+  replacement?: ToolbarButtonDef,
+): void {
+  const buttons = [...(props.modelValue?.buttons || [])];
+  const index = buttons.findIndex(
+    (candidate) =>
+      candidate.group === button.group && candidate.name === button.name,
+  );
+  if (replacement) {
+    if (index >= 0) buttons[index] = replacement;
+    else buttons.push(replacement);
+  } else if (index >= 0) {
+    buttons.splice(index, 1);
+  }
+  replaceButtons(buttons);
+}
+
 function setButtonVisibility(
   button: ToolbarButtonDefinition,
   visible: boolean,
 ): void {
-  const remaining = (props.modelValue?.buttons || []).filter(
-    (candidate) =>
-      candidate.group !== button.group || candidate.name !== button.name,
-  );
   const configured = configuredButton(button);
+  let replacement: ToolbarButtonDef | undefined;
   if (visible !== button.visible) {
-    remaining.push({
+    replacement = {
       ...configured,
       name: button.name,
       group: button.group,
       visible,
-    });
+    };
   } else if (
     configured?.icon !== undefined ||
     configured?.props !== undefined
   ) {
-    remaining.push({
+    replacement = {
       ...configured,
       name: button.name,
       group: button.group,
-    });
+    };
   }
-  replaceButtons(remaining);
+  updateConfiguredButton(button, replacement);
 }
 
 function setButtonIcon(button: ToolbarButtonDefinition, icon: string): void {
-  const remaining = (props.modelValue?.buttons || []).filter(
-    (candidate) =>
-      candidate.group !== button.group || candidate.name !== button.name,
-  );
   const next: ToolbarButtonDef = {
     ...configuredButton(button),
     name: button.name,
@@ -255,8 +266,8 @@ function setButtonIcon(button: ToolbarButtonDefinition, icon: string): void {
     next.icon !== undefined ||
     next.props !== undefined
   )
-    remaining.push(next);
-  replaceButtons(remaining);
+    updateConfiguredButton(button, next);
+  else updateConfiguredButton(button);
 }
 
 function saveCurrentVisibility(): void {

@@ -159,6 +159,14 @@
             >
               <template #append>
                 <q-btn
+                  dense
+                  flat
+                  :icon="mdiFitToPage"
+                  :title="$t('configEditor.interface.fitSvgToIcon')"
+                  :disable="!isSvgPathIcon(draft.iconSvg)"
+                  @click="fitIcon"
+                />
+                <q-btn
                   flat
                   round
                   dense
@@ -215,13 +223,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { mdiEyeOff } from '@mdi/js';
+import { mdiEyeOff, mdiFitToPage } from '@mdi/js';
 import { useQuasar } from 'quasar';
 import type { Editor } from '@tiptap/vue-3';
 import type { DocumentFormat, Index, IndexRefPlacement } from '../../common';
 import {
   extractSvgPathData,
   notifyTimeout,
+  normalizeSvgIconPath,
   showSelectImageDialog,
 } from '../helpers';
 import { setupQuasarIcons } from '../helpers/quasarIcons';
@@ -349,6 +358,16 @@ function chooseIconFile(): void {
       void loadIconFile(context.path);
     },
   });
+}
+
+function isSvgPathIcon(value?: string): boolean {
+  return !!value && /^\s*[Mm]/.test(value);
+}
+
+function fitIcon(): void {
+  if (draft.value && isSvgPathIcon(draft.value.iconSvg)) {
+    draft.value.iconSvg = normalizeSvgIconPath(draft.value.iconSvg);
+  }
 }
 
 async function loadIconFile(path: string): Promise<void> {

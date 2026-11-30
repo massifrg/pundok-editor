@@ -146,7 +146,6 @@
     "prosemirror-dev-toolkit": "^1.1.8",
     "quasar": "^2.36.0",
     "romanize-deromanize": "^2.1.0",
-    "svg-path-bounds": "^1.0.2",
     "svgpath": "^2.6.0",
     "unzip-stream": "^0.3.4",
     "vue": "^3.5.46",
