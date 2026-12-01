@@ -46,7 +46,7 @@
             <q-btn :size="butSize" color="primary" rounded icon="table_sync" :title="$t('tables.equalizeColumnWidths')"
               :disabled="!editor.can().equalizeColumnWidths()" @click="editor?.commands.equalizeColumnWidths()" />
             <!-- <q-btn color="primary" rounded icon="mdi-table-lock"
-              :title="$t('secure current column widths into table column specs (default widths get an actual value)')"
+              :title="$t('tables.secureColumnWidths')"
               :disabled="!editor.can().secureColumnWidths()" @click="editor?.commands.secureColumnWidths()" /> -->
           </div>
           <!-- <div class="q-pt-sm q-mr-sm">caption:</div> -->
@@ -203,18 +203,18 @@
           <q-space />
           <div class="q-gutter-xs q-mr-md">
             <q-btn :size="butSize" color="primary" rounded icon="table_cell_colspan_decrease"
-              :title="$t('decrease cell\'s column span')" :disabled="!editor.can().decreaseColspan()"
+              :title="$t('tables.decreaseColspan')" :disabled="!editor.can().decreaseColspan()"
               @click="decreaseColspan()" />
             <q-btn :size="butSize" color="primary" rounded icon="table_cell_colspan_increase"
-              :title="$t('increase cell\'s column span')" :disabled="!editor.can().increaseColspan()"
+              :title="$t('tables.increaseColspan')" :disabled="!editor.can().increaseColspan()"
               @click="increaseColspan()" />
           </div>
           <div class="q-gutter-xs q-mr-md">
             <q-btn :size="butSize" color="primary" rounded icon="table_cell_rowspan_decrease"
-              :title="$t('decrease cell\'s row span')" :disabled="!editor.can().decreaseRowspan()"
+              :title="$t('tables.decreaseRowspan')" :disabled="!editor.can().decreaseRowspan()"
               @click="decreaseRowspan()" />
             <q-btn :size="butSize" color="primary" rounded icon="table_cell_rowspan_increase"
-              :title="$t('increase cell\'s row span')" :disabled="!editor.can().increaseRowspan()"
+              :title="$t('tables.increaseRowspan')" :disabled="!editor.can().increaseRowspan()"
               @click="increaseRowspan()" />
           </div>
           <div class="q-gutter-xs">
@@ -420,7 +420,7 @@ export default {
           ['fixPandocTable'],
           ['focus']
         ],
-        "create new table body from selected rows"
+        this.$t('tables.makeBody')
       )
     },
     addTableBodyBefore() {
@@ -483,7 +483,7 @@ export default {
     setTextAlign(align: string) {
       this.editor?.commands.runRepeatableCommand(
         'setTextAlign',
-        `set alignment to ${align}`,
+        this.$t(`tables.align.${align}`),
         align,
       )
     },
@@ -493,20 +493,27 @@ export default {
           ['unsetTextAlign'],
           ['fixPandocTable'],
         ],
-        "set alignment to the default of the column"
+        this.$t('tables.align.default')
       )
     },
     setColumnAlignment(alignment: Alignment) {
+      const alignmentName = {
+        AlignDefault: 'default',
+        AlignLeft: 'left',
+        AlignCenter: 'center',
+        AlignRight: 'right',
+      }[alignment]
       this.editor.commands.runRepeatableCommand(
         'setColumnAlignment',
-        `set the default column alignment (in ColSpec) to ${alignment}`,
+        this.$t(`tables.columnAlign.${alignmentName}`),
         alignment
       )
     },
     setVerticalAlign(align: string) {
+      const alignmentName = align === 'baseline' ? 'baseLine' : align
       this.editor?.commands.runRepeatableCommand(
         'setVerticalAlign',
-        `set vertical alignment to ${align}`,
+        this.$t(`tables.align.${alignmentName}`),
         align
       )
     },
@@ -516,7 +523,7 @@ export default {
           ['mergeCells'],
           ['fixPandocTable']
         ],
-        'merge cells'
+        this.$t('tables.mergeCells')
       )
     },
     splitCell() {
@@ -525,7 +532,7 @@ export default {
           ['splitCell'],
           ['fixPandocTable']
         ],
-        'split cell'
+        this.$t('tables.splitCell')
       )
     },
     predefinedSeparators(noRegex?: boolean): { separator: string, regex: boolean, description: string }[] {
