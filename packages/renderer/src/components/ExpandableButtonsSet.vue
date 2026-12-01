@@ -53,13 +53,14 @@ const defaultButtons = toRef(props, 'defaultButtons');
 const additionalButtonsExpanded = ref(false);
 const additionalButtonsPersistent = ref(false);
 const visibleAdditionalButtons = ref(new Set<string>());
+const hiddenButtons = ref(new Set<string>());
 let additionalButtonsTimer: ReturnType<typeof setTimeout> | undefined;
 
 function isVisible(button: ButtonDefinition) {
   return (
-    button.visible ||
     additionalButtonsExpanded.value ||
-    visibleAdditionalButtons.value.has(button.name)
+    (!hiddenButtons.value.has(button.name) &&
+      (button.visible || visibleAdditionalButtons.value.has(button.name)))
   );
 }
 
@@ -98,10 +99,26 @@ function collapse(buttonName: string, event?: MouseEvent) {
   );
   if (!button) return;
   if (event?.ctrlKey) {
-    button.visible = !button.visible;
-    if (button.visible) visibleAdditionalButtons.value.add(buttonName);
-    else visibleAdditionalButtons.value.delete(buttonName);
+    if (hiddenButtons.value.has(buttonName)) {
+      hiddenButtons.value.delete(buttonName);
+      if (!button.visible) visibleAdditionalButtons.value.add(buttonName);
+    } else if (
+      button.visible ||
+      visibleAdditionalButtons.value.has(buttonName)
+    ) {
+      hiddenButtons.value.add(buttonName);
+      visibleAdditionalButtons.value.delete(buttonName);
+    } else {
+      hiddenButtons.value.delete(buttonName);
+      visibleAdditionalButtons.value.add(buttonName);
+    }
     event.stopPropagation();
+    emitVisibleButtonsChange();
+    return;
+  }
+  if (hiddenButtons.value.has(buttonName)) {
+    hiddenButtons.value.delete(buttonName);
+    visibleAdditionalButtons.value.add(buttonName);
     emitVisibleButtonsChange();
     return;
   }
