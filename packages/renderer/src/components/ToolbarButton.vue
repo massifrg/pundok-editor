@@ -1,8 +1,8 @@
 <template>
-  <q-btn class="toolbar-button" elevation="3" size="xs" :disabled="disabled" :color="color || 'grey-5'"
-    :text-color="textColor || 'white'" :icon="icon" :title="tooltip">
+  <q-btn class="toolbar-button" elevation="3" size="xs" :disabled="disabled"
+    :text-color="textColor || 'white'" :icon="icon" :title="tooltip"
+    :color="styleactive ? 'secondary' : color || 'grey-5'">
     <span class="button-text" v-if="text">{{ text }}</span>
-    <q-badge v-if="styleactive" rounded floating :color="styleactiveColor || 'white'"></q-badge>
     <slot />
   </q-btn>
 </template>
@@ -17,10 +17,8 @@ export default {
     'textColor',
     'icon',
     'text',
-    'badge',
     'disabled',
     'styleactive',
-    'styleactiveColor',
     'title',
     'shortcut'
   ],
