@@ -7,6 +7,7 @@ import {
   fitSvgPathToIcon,
   normalizeSvgIconPath,
 } from '../src/components/helpers/svg';
+import { localizedShortcut } from '../src/components/helpers/shortcuts';
 import svgpath from 'svgpath';
 
 function pathBounds(pathData: string): [number, number, number, number] {
@@ -26,6 +27,16 @@ function pathBounds(pathData: string): [number, number, number, number] {
 }
 
 describe('configured toolbar button definitions', () => {
+  it('localizes every modifier in slash-separated shortcuts', () => {
+    expect(
+      localizedShortcut(
+        'Mod-f/Mod-h',
+        (key) => ({ 'keyboardShortcuts.keys.Mod': 'Ctrl' })[key] || key,
+        (key) => key === 'keyboardShortcuts.keys.Mod',
+      ),
+    ).toBe('Ctrl-f/Ctrl-h');
+  });
+
   it('appends configured custom inline action buttons', () => {
     const customButton = {
       name: 'style_Emphasis',

@@ -44,8 +44,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { SHORTCUT_KEYS, shortcut } from '../common';
+import { SHORTCUT_KEYS } from '../common';
 import { tfb } from '../i18n';
+import { localizedShortcut as translateShortcut } from './helpers';
 
 defineProps<{ visible: boolean }>();
 defineEmits<{ close: [] }>();
@@ -72,12 +73,6 @@ function description(name: string, fallback: string) {
 }
 
 function localizedShortcut(name: string) {
-  return shortcut(name)
-    .split(' ')
-    .map((key) => {
-      const translationKey = `keyboardShortcuts.keys.${key}`;
-      return te(translationKey) ? t(translationKey) : key;
-    })
-    .join(' ');
+  return translateShortcut(SHORTCUT_KEYS[name].shortcut, t, te);
 }
 </script>

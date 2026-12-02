@@ -23,7 +23,8 @@ setupQuasarIcons()
 </script>
 
 <script lang="ts">
-import { shortcut } from '../common';
+import { SHORTCUT_KEYS } from '../common';
+import { localizedShortcut } from './helpers';
 import { getDocState } from '../schema';
 
 export default {
@@ -33,8 +34,12 @@ export default {
       return this.editor && getDocState(this.editor)
     },
     title() {
-      const sc = shortcut('INSERT_IMAGE')
-      return "insert Image" + (sc && sc.length > 0 ? ` [${sc}]` : '')
+      const sc = localizedShortcut(
+        SHORTCUT_KEYS.INSERT_IMAGE.shortcut,
+        this.$t,
+        this.$te,
+      );
+      return 'insert Image' + (sc ? ` – [${sc}]` : '');
     },
     basePath() {
       const { imagesFolder, workingFolder } = this.docState

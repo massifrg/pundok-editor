@@ -26,7 +26,8 @@
       <q-toggle v-model="swapBlocksActive" icon="swap_blocks" :title="swapBlocksToggleTooltip()"
         @click="editor.commands.toggleSwapBlocks()" />
 
-      <ToolbarButton icon="search" :title="$t('show.searchAndReplace')" :shortcut="SK.SHOW_SEARCH_DIALOG"
+      <ToolbarButton icon="search" :title="$t('show.searchAndReplace')"
+        :shortcut="[SK.SHOW_SEARCH_DIALOG, SK.SHOW_REPLACE_DIALOG].join('/')"
         @click="$emit('toggleSearchAndReplaceDialog')" />
       <span class="button-separator" />
 
@@ -243,7 +244,7 @@
               collapse();
               " />
             <ToolbarButton v-if="button.name === 'cite' && visible" :icon="button.icon || iconFor('Cite')"
-              :styleactive="isActive('cite')" :title="toggleLabelForMark('Cite')" :shortcut="SK.TOGGLE_CITE" @click="
+              :styleactive="isActive('cite')" :title="toggleLabelForMark('Cite')" @click="
                 editor
                   .chain()
                   .runRepeatableCommand(
@@ -486,7 +487,6 @@ import {
   configuredToolbarButtonDefinitions,
   type ToolbarButtonDefinition,
 } from './toolbarButtonDefinitions';
-// import { SK } from '../common'
 
 const CodemirrorButton = defineAsyncComponent(
   () => import('./CodemirrorButton.vue'),

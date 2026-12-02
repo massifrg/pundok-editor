@@ -8,8 +8,8 @@
 </template>
 
 <script lang="ts">
-import { shortcutSuffix } from '../common';
-import { setupQuasarIcons } from './helpers/quasarIcons';
+import { useI18n } from 'vue-i18n';
+import { localizedShortcut, setupQuasarIcons } from './helpers';
 
 export default {
   props: [
@@ -24,10 +24,16 @@ export default {
   ],
   setup() {
     setupQuasarIcons();
+    const { t, te } = useI18n();
+    return { t, te };
   },
   computed: {
+    localizedShortcut() {
+      return localizedShortcut(this.shortcut, this.t, this.te);
+    },
     tooltip() {
-      return (this.title || '') + shortcutSuffix(this.shortcut)
+      return (this.title || '') +
+        (this.localizedShortcut ? ` – [${this.localizedShortcut}]` : '');
     }
   }
 };

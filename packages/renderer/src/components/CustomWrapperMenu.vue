@@ -1,47 +1,14 @@
 <template>
-  <q-btn
-    v-if="wrapperCustomStyles.length === 0"
-    :disabled="isDisabled"
-    @click="wrap()"
-    :title="title"
-    :icon="wrapIcon || 'wrap'"
-    :label="wrapperTypeName"
-    color="grey-5"
-    split
-    dense
-    no-wrap
-    size="sm"
-  ></q-btn>
-  <q-btn-dropdown
-    v-if="wrapperCustomStyles.length > 0"
-    :title="title"
-    :icon="wrapIcon || 'wrap'"
-    :label="wrapperTypeName"
-    color="grey-5"
-    split
-    dense
-    no-wrap
-    size="sm"
-    dropdown-icon="menu_down"
-    :disable-dropdown="isDisabled"
-    :disable-main-btn="isDisabled"
-    @click="wrap()"
-  >
-    <CustomClassList
-      :editor="editor"
-      :type="wrapperTypeName"
-      :custom-class-description="customStyleInstanceDescription"
-      no-avatar="true"
-      @chosen-class="wrapWithClass"
-    />
+  <ToolbarButton v-if="wrapperCustomStyles.length === 0" :disabled="isDisabled" @click="wrap()" :title="title"
+    :icon="wrapIcon || 'wrap'" :label="wrapperTypeName" color="grey-5" split dense no-wrap size="sm"></ToolbarButton>
+  <q-btn-dropdown v-if="wrapperCustomStyles.length > 0" :title="title" :icon="wrapIcon || 'wrap'"
+    :label="wrapperTypeName" color="grey-5" split dense no-wrap size="sm" dropdown-icon="menu_down"
+    :disable-dropdown="isDisabled" :disable-main-btn="isDisabled" @click="wrap()">
+    <CustomClassList :editor="editor" :type="wrapperTypeName" :custom-class-description="customStyleInstanceDescription"
+      no-avatar="true" @chosen-class="wrapWithClass" />
   </q-btn-dropdown>
-  <ToolbarButton
-    :icon="unwrapIcon || 'unwrap'"
-    :disabled="!canUnwrap()"
-    :title="`unwrap selection from ${pandocType}`"
-    :shortcut="shortcut"
-    @click="unwrap"
-  />
+  <ToolbarButton :icon="unwrapIcon || 'unwrap'" :disabled="!canUnwrap()" :title="`unwrap selection from ${pandocType}`"
+    :shortcut="shortcut" @click="unwrap" />
 </template>
 
 <script setup lang="ts">
@@ -56,10 +23,10 @@ import {
   CustomStyleDef,
   CustomStyleInstance,
   customStylesForType,
-  shortcutSuffix,
 } from '../common';
 import CustomClassList from './CustomClassList.vue';
 import ToolbarButton from './ToolbarButton.vue';
+import { localizedShortcut } from './helpers';
 import { Node } from '@tiptap/pm/model';
 import { isInTable } from '@massifrg/prosemirror-tables-sections';
 import { getEditorConfiguration } from '../schema';
@@ -92,8 +59,10 @@ export default {
       return !this.editor.can().wrapIn(this.wrapperType);
     },
     title() {
+      const shortcutText = localizedShortcut(this.shortcut, this.$t, this.$te);
       return (
-        this.$t(`wrapIn.${this.pandocType}`) + shortcutSuffix(this.shortcut)
+        this.$t(`wrapIn.${this.pandocType}`) +
+        (shortcutText ? ` – [${shortcutText}]` : '')
       );
     },
   },

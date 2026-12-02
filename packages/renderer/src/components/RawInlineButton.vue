@@ -1,5 +1,6 @@
 <template>
-  <ToolbarButton :icon="icon || 'raw_inline'" v-if="formats.length > 0" title="insert or convert RawInline">
+  <ToolbarButton :icon="icon || 'raw_inline'" v-if="formats.length > 0" title="insert or convert RawInline"
+    :shortcut="SK.TOGGLE_RAWINLINE">
     <RawInlineMenu :editor="editor" :sortable="sortable" @raw-inline-selected="insertRawInline" />
   </ToolbarButton>
 </template>
@@ -12,7 +13,7 @@ setupQuasarIcons()
 <script lang="ts">
 import ToolbarButton from './ToolbarButton.vue';
 import { intersection, union } from 'lodash-es';
-import { getRawInlineFormats } from '../common';
+import { getRawInlineFormats, SK } from '../common';
 import { getEditorConfiguration } from '../schema';
 import { marksStarting } from '../schema/helpers';
 import RawInlineMenu from './RawInlineMenu.vue'

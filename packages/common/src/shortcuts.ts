@@ -20,12 +20,12 @@ export const SHORTCUT_KEYS: Record<string, ShortcutKey> = {
   },
 
   MOVE_NODE_UP_INSIDE: {
-    shortcut: 'Shift-Alt-ArrowUp',
+    shortcut: 'Alt-Shift-ArrowUp',
     description: 'move the current node inside its previous sibling',
   },
 
   MOVE_NODE_DOWN_INSIDE: {
-    shortcut: 'Shift-Alt-ArrowDown',
+    shortcut: 'Alt-Shift-ArrowDown',
     description: 'move the current node inside its next sibling',
   },
 
@@ -40,7 +40,7 @@ export const SHORTCUT_KEYS: Record<string, ShortcutKey> = {
   },
 
   REPLACE_AND_SELECT_NEXT: {
-    shortcut: 'Shift-Alt-ArrowRight',
+    shortcut: 'Alt-Shift-ArrowRight',
     description:
       'replace the selection and then select the next item (in search and replace)',
   },
@@ -56,12 +56,12 @@ export const SHORTCUT_KEYS: Record<string, ShortcutKey> = {
   },
 
   INCREMENT_TEN: {
-    shortcut: 'Shift-Alt-+',
+    shortcut: 'Alt-Shift-+',
     description: 'increment a value more',
   },
 
   DECREMENT_TEN: {
-    shortcut: 'Shift-Alt--',
+    shortcut: 'Alt-Shift--',
     description: 'decrement a value more',
   },
 
@@ -315,7 +315,7 @@ export const SHORTCUT_KEYS: Record<string, ShortcutKey> = {
   },
 
   TOGGLE_DOUBLEQUOTE: {
-    shortcut: 'Mod-"',
+    shortcut: 'Alt-q',
     description: 'toggle DoubleQuoted in the current selection',
   },
 
@@ -386,7 +386,7 @@ export const SHORTCUT_KEYS: Record<string, ShortcutKey> = {
   },
 
   TOGGLE_BLOCKQUOTE: {
-    shortcut: 'Mod-Shift-b',
+    shortcut: 'Alt-Shift-q',
     description: 'toggle a BlockQuote on the current selection',
   },
 
@@ -409,25 +409,3 @@ export const SHORTCUT_KEYS: Record<string, ShortcutKey> = {
 export const SK = Object.fromEntries(
   Object.entries(SHORTCUT_KEYS).map(([name, sk]) => [name, sk.shortcut]),
 );
-
-/**
- * Return the keys of the shortcut with the name passed as argument.
- * @param sc The shortcut name, e.g. "SK_SET_ALTERNATIVE_1".
- * @returns
- */
-export function shortcut(sc: string) {
-  const s = SK[sc];
-  return s
-    ? s.replace(/Mod-/, 'Ctrl-').replace(/(Alt|Ctrl|Shift)-/g, '$1 ')
-    : '';
-}
-
-/**
- * In the description of a command, the suffix specifying its shortcut.
- * @param sc The shortcut name, e.g. "SK_SET_ALTERNATIVE_1".
- * @returns
- */
-export function shortcutSuffix(sc: string) {
-  const s = shortcut(sc);
-  return s && s.length > 0 ? ` [${s}]` : '';
-}

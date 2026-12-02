@@ -15,6 +15,7 @@
       "ArrowRight": "FrecciaDestra",
       "ArrowUp": "FrecciaSu",
       "Ctrl": "Ctrl",
+      "Mod": "Ctrl",
       "Enter": "Invio",
       "Shift": "Maiusc",
       "Space": "Spazio"
