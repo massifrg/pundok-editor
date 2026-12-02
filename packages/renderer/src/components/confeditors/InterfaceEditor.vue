@@ -30,7 +30,17 @@
       bordered
     >
       <q-list separator>
-        <q-item v-for="button in buttonsForGroup(group)" :key="button.name">
+        <q-item
+          v-for="button in buttonsForGroup(group)"
+          :key="button.name"
+          :draggable="isSortableCustomButton(button)"
+          :class="{
+            'interface-editor__custom-button': isSortableCustomButton(button),
+          }"
+          @dragstart="startDragging(button, $event)"
+          @dragover="isSortableCustomButton(button) && $event.preventDefault()"
+          @drop="dropCustomButton(button)"
+        >
           <q-item-section avatar>
             <q-icon
               :name="
@@ -162,6 +172,10 @@ function isCustomButton(button: ToolbarButtonDef): boolean {
       (definition) => definition.name === button.name,
     ) && !!button.props
   );
+}
+
+function isSortableCustomButton(button: ToolbarButtonDef): boolean {
+  return button.group === 'inline' && isCustomButton(button);
 }
 
 function buttonsForGroup(group: ToolbarButtonGroup): ToolbarButtonDefinition[] {
@@ -312,19 +326,79 @@ function editCustomButton(button: ToolbarButtonDef): void {
 function removeCustomButton(button: ToolbarButtonDef): void {
   replaceButtons(
     (props.modelValue?.buttons || []).filter(
-      (candidate) => candidate.name !== button.name,
+      (candidate) =>
+        candidate.group !== button.group || candidate.name !== button.name,
     ),
   );
 }
 
 function saveCustomButton(button: ToolbarButtonDef): void {
-  const buttons = (props.modelValue?.buttons || []).filter(
+  const buttons = [...(props.modelValue?.buttons || [])];
+  const previousIndex = buttons.findIndex(
     (candidate) =>
-      candidate.name !== button.name &&
+      candidate.group === button.group &&
+      candidate.name === editedCustomButtonName.value,
+  );
+  const duplicateIndex = buttons.findIndex(
+    (candidate) =>
+      candidate.group === button.group &&
+      candidate.name === button.name &&
       candidate.name !== editedCustomButtonName.value,
   );
-  buttons.push(button);
+  if (previousIndex >= 0) buttons.splice(previousIndex, 1, button);
+  else if (duplicateIndex < 0) buttons.push(button);
   replaceButtons(buttons);
   customButtonEditorVisible.value = false;
 }
+
+const draggedCustomButtonName = ref<string>();
+
+function startDragging(
+  button: ToolbarButtonDefinition,
+  event: DragEvent,
+): void {
+  if (!isSortableCustomButton(button)) return;
+  draggedCustomButtonName.value = button.name;
+  event.dataTransfer?.setData('text/plain', button.name);
+  if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+}
+
+function dropCustomButton(button: ToolbarButtonDefinition): void {
+  const sourceName = draggedCustomButtonName.value;
+  draggedCustomButtonName.value = undefined;
+  if (!sourceName || !isSortableCustomButton(button)) return;
+
+  const buttons = [...(props.modelValue?.buttons || [])];
+  const customButtons = buttons.filter(
+    (candidate) => isSortableCustomButton(candidate),
+  );
+  const sourceIndex = customButtons.findIndex(
+    (candidate) => candidate.name === sourceName,
+  );
+  const targetIndex = customButtons.findIndex(
+    (candidate) => candidate.name === button.name,
+  );
+  if (sourceIndex < 0 || targetIndex < 0 || sourceIndex === targetIndex) return;
+
+  const [moved] = customButtons.splice(sourceIndex, 1);
+  customButtons.splice(targetIndex, 0, moved);
+  let customIndex = 0;
+  replaceButtons(
+    buttons.map((candidate) =>
+      isSortableCustomButton(candidate)
+        ? customButtons[customIndex++]
+        : candidate,
+    ),
+  );
+}
 </script>
+
+<style scoped>
+.interface-editor__custom-button {
+  cursor: grab;
+}
+
+.interface-editor__custom-button:active {
+  cursor: grabbing;
+}
+</style>
