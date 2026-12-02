@@ -4,6 +4,16 @@ interface ShortcutKey {
 }
 
 export const SHORTCUT_KEYS: Record<string, ShortcutKey> = {
+  SAVE: {
+    shortcut: 'Mod-s',
+    description: 'save the current document',
+  },
+
+  SAVE_AS: {
+    shortcut: 'Mod-Shift-s',
+    description: 'save the current document with a different name',
+  },
+
   REPEAT_COMMAND: {
     shortcut: 'Alt-r',
     description: 'repeat the last command',
@@ -244,7 +254,7 @@ export const SHORTCUT_KEYS: Record<string, ShortcutKey> = {
   },
 
   REDO: {
-    shortcut: 'Shift-Mod-z',
+    shortcut: 'Mod-Shift-z',
     description: 'redo the last change',
   },
 
