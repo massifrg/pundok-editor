@@ -64,7 +64,7 @@
                 <q-item v-if="!gitManaged" clickable v-close-popup @click="$emit('initializeGitProject')">
                   <q-item-section>{{
                     $t('projectMenu.initializeGit')
-                  }}</q-item-section>
+                    }}</q-item-section>
                 </q-item>
                 <q-item clickable v-close-popup @click="$emit('manageGitProject')"><q-item-section>{{
                   $t('projectMenu.manageChanges')
@@ -83,7 +83,7 @@
                     }}</q-item-section></q-item>
               </q-list>
             </q-btn-dropdown>
-            <ToolbarButton v-else :icon="button.icon || 'cloud_download'" :title="$t('projectMenu.clone')"
+            <ToolbarButton v-else :icon="'cloud_download'" :title="$t('projectMenu.clone')"
               @click="$emit('cloneGitProject')" />
           </template>
         </template>
@@ -398,8 +398,7 @@
             collapse();
             " />
           <TableTools v-if="button.name === 'tableTools' && (visible || tableToolsToggleRequest > 0)" :editor="editor"
-            :icon="button.icon"
-            :current-nodes-with-pos="currentNodesWithPos" :toggle-request="tableToolsToggleRequest"
+            :icon="button.icon" :current-nodes-with-pos="currentNodesWithPos" :toggle-request="tableToolsToggleRequest"
             @click="collapse" />
           <ToolbarButton v-if="button.name === 'horizontalRule' && visible" :icon="button.icon || 'horizontal_rule'"
             :title="$t('insert.HorizontalRule')" :disabled="!editor.can().setHorizontalRule()" @click="
