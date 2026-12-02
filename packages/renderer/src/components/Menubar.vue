@@ -63,7 +63,7 @@
                 <q-item v-if="!gitManaged" clickable v-close-popup @click="$emit('initializeGitProject')">
                   <q-item-section>{{
                     $t('projectMenu.initializeGit')
-                    }}</q-item-section>
+                  }}</q-item-section>
                 </q-item>
                 <q-item clickable v-close-popup @click="$emit('manageGitProject')"><q-item-section>{{
                   $t('projectMenu.manageChanges')
@@ -193,8 +193,7 @@
               collapse();
               " />
             <ToolbarButton v-if="button.name === 'singleQuoted' && visible"
-              :icon="button.icon || iconFor('singleQuoted')"
-              :styleactive="isActive('quoted', { quoteType: 'SingleQuote' })"
+              :icon="button.icon || iconFor('singleQuoted')" :styleactive="isActive('singleQuoted')"
               :title="toggleLabelForMark('singleQuoted')" :shortcut="SK.TOGGLE_SINGLEQUOTE" @click="
                 editor
                   .chain()
@@ -207,8 +206,7 @@
               collapse();
               " />
             <ToolbarButton v-if="button.name === 'doubleQuoted' && visible"
-              :icon="button.icon || iconFor('doubleQuoted')"
-              :styleactive="isActive('quoted', { quoteType: 'DoubleQuote' })"
+              :icon="button.icon || iconFor('doubleQuoted')" :styleactive="isActive('doubleQuoted')"
               :title="toggleLabelForMark('doubleQuoted')" :shortcut="SK.TOGGLE_DOUBLEQUOTE" @click="
                 editor
                   .chain()
@@ -299,8 +297,8 @@
                   .run();
               collapse();
               " />
-            <CustomToolbarButtonInline v-if="isCustomInlineButton(button) && visible" :editor="editor"
-              :button="button" @click="collapse" />
+            <CustomToolbarButtonInline v-if="isCustomInlineButton(button) && visible" :editor="editor" :button="button"
+              @click="collapse" />
           </template>
         </ExpandableButtonsSet>
         <q-space />
