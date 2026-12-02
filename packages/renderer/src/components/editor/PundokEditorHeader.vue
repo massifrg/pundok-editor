@@ -14,6 +14,7 @@
           :rendering-targets="renderingTargets"
           :transformation-log="transformationLog"
           :transformation-failed="transformationFailed"
+          :table-tools-toggle-request="tableToolsToggleRequest"
         />
       </q-toolbar-title>
     </q-toolbar>
@@ -39,5 +40,6 @@ defineProps<{
   renderingTargets: RenderingTarget[];
   transformationLog: string[];
   transformationFailed: boolean;
+  tableToolsToggleRequest: number;
 }>();
 </script>

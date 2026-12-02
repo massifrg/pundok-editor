@@ -163,6 +163,11 @@ export const SHORTCUT_KEYS: Record<string, ShortcutKey> = {
     description: 'open the search and replace dialog',
   },
 
+  TOGGLE_TABLE_TOOLS: {
+    shortcut: 'Mod-t',
+    description: 'toggle the table tools dialog',
+  },
+
   DUPLICATE_NODE: {
     shortcut: 'Alt-d',
     description: 'duplicate the current node',

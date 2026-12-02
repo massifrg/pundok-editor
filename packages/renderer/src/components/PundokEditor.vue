@@ -4,6 +4,7 @@
       :saved-changes="savedChanges" :saved-changes-as-copy="savedChangesAsCopy" :document-loading="documentLoading"
       :document-menu-refresh-key="documentMenuRefreshKey" :rendering-targets="renderingTargets"
       :transformation-log="transformationLog" :transformation-failed="transformationFailed" @new-document="newDocument"
+      :table-tools-toggle-request="tableToolsToggleRequest"
       @open-document="openDocument()" @toggle-search-and-replace-dialog="toggleSearchAndReplaceDialog()"
       @edit-node-or-mark-attributes="editNodeOrMarkAttributes"
       @show-configurations-dialog="visibleConfigurationDialog = true"
@@ -303,6 +304,7 @@ export default {
       renderingTargets: [] as RenderingTarget[],
       transformationLog: [] as string[],
       transformationFailed: false,
+      tableToolsToggleRequest: 0,
       transformationEditorKey: undefined as EditorKeyType | undefined,
       lastSavedDocumentPath: undefined as string | undefined,
       lastSavedDocumentProjectPath: undefined as string | undefined,
@@ -649,6 +651,9 @@ export default {
     },
     toggleSearchAndReplaceDialog() {
       return toggleSearchAndReplaceDialogState(this);
+    },
+    toggleTableTools() {
+      this.tableToolsToggleRequest++;
     },
     // methods for attributes editing
     editNodeOrMarkAttributes(

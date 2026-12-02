@@ -26,6 +26,7 @@ import {
   ACTION_NEW_EMPTY_DOCUMENT,
   ACTION_SHOW_RESULT_MESSAGE,
   ACTION_SHOW_SEARCH_DIALOG,
+  ACTION_TOGGLE_TABLE_TOOLS,
   executeEditorAction,
   ACTION_NEW_DOCUMENT,
   ACTION_DOCUMENT_SAVE_AS,
@@ -271,6 +272,9 @@ export function routeLastAction(
         break;
       case ACTION_SHOW_SEARCH_DIALOG.name:
         host.visibleSearchAndReplaceDialog = true;
+        break;
+      case ACTION_TOGGLE_TABLE_TOOLS.name:
+        host.toggleTableTools();
         break;
       case ACTION_NEW_EMPTY_DOCUMENT.name:
         {

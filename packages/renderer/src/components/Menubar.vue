@@ -397,8 +397,10 @@
                 .run();
             collapse();
             " />
-          <TableTools v-if="button.name === 'tableTools' && visible" :editor="editor" :icon="button.icon"
-            :current-nodes-with-pos="currentNodesWithPos" @click="collapse" />
+          <TableTools v-if="button.name === 'tableTools' && (visible || tableToolsToggleRequest > 0)" :editor="editor"
+            :icon="button.icon"
+            :current-nodes-with-pos="currentNodesWithPos" :toggle-request="tableToolsToggleRequest"
+            @click="collapse" />
           <ToolbarButton v-if="button.name === 'horizontalRule' && visible" :icon="button.icon || 'horizontal_rule'"
             :title="$t('insert.HorizontalRule')" :disabled="!editor.can().setHorizontalRule()" @click="
               editor.commands.runRepeatableCommand(
@@ -532,6 +534,7 @@ export default {
     'renderingTargets',
     'transformationLog',
     'transformationFailed',
+    'tableToolsToggleRequest',
   ],
   emits: [
     'openDocument',

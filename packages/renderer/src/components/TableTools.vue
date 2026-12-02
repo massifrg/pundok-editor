@@ -1,5 +1,6 @@
 <template>
-  <ToolbarButton :icon="icon || 'table'" :title="$t('tables.tools')" @click="open()">
+  <ToolbarButton :icon="icon || 'table'" :title="$t('tables.tools')" :shortcut="SK.TOGGLE_TABLE_TOOLS"
+    @click="open()">
     <q-dialog :model-value="visible" :position="dialogPosition" seamless>
       <q-card class="q-pa-sm q-gutter-sm">
         <q-card-section class="q-ma-xs" horizontal>
@@ -262,6 +263,7 @@
 
 <script setup lang="ts">
 import { setupQuasarIcons } from './helpers';
+import { SK } from '../common';
 setupQuasarIcons()
 </script>
 
@@ -279,7 +281,7 @@ type DialogPosition = "top" | "bottom" | "standard" | "right" | "left" | undefin
 type TableConversionMode = 'text2table' | 'table2text'
 
 export default {
-  props: ['editor', 'currentNodesWithPos', 'icon'],
+  props: ['editor', 'currentNodesWithPos', 'icon', 'toggleRequest'],
   data() {
     return {
       visible: false,
@@ -304,6 +306,9 @@ export default {
     },
   },
   watch: {
+    toggleRequest(request: number) {
+      if (request > 0) this.visible = !this.visible
+    },
     showConversionDialog(showing: boolean) {
       if (showing) {
         const predef = this.predefinedSeparators(this.conversionMode === 'table2text')[0]
@@ -312,7 +317,27 @@ export default {
       }
     }
   },
+  mounted() {
+    if (this.toggleRequest > 0) this.visible = true
+    document.addEventListener('keydown', this.onDialogKeydown, true)
+  },
+  beforeUnmount() {
+    document.removeEventListener('keydown', this.onDialogKeydown, true)
+  },
   methods: {
+    onDialogKeydown(event: KeyboardEvent) {
+      if (!this.visible) return
+      const isToggleShortcut =
+        (event.ctrlKey || event.metaKey) &&
+        !event.altKey &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === 't'
+      const isEscape = event.key === 'Escape'
+      if (!isToggleShortcut && !isEscape) return
+      event.preventDefault()
+      event.stopPropagation()
+      this.visible = isToggleShortcut ? !this.visible : false
+    },
     currentCells(): NodeWithPos[] {
       const selection = this.editor.state.selection
       if (selection instanceof CellSelection) {

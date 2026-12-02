@@ -49,6 +49,7 @@ export type ActionName =
   | 'show-export-dialog'
   | 'show-import-dialog'
   | 'show-search-dialog'
+  | 'toggle-table-tools'
   | 'select-prev'
   | 'select-next'
   | 'set-alternative'
@@ -341,6 +342,12 @@ export const ACTION_SHOW_SEARCH_DIALOG: BaseEditorAction = {
   name: 'show-search-dialog',
   label: 'open search dialog',
   icon: 'search',
+};
+
+export const ACTION_TOGGLE_TABLE_TOOLS: BaseEditorAction = {
+  name: 'toggle-table-tools',
+  label: 'toggle table tools dialog',
+  icon: 'table',
 };
 
 export const ACTION_SELECT_PREV: BaseEditorAction = {
