@@ -12,7 +12,7 @@ export { LineBlock, type LineBlockOptions } from './LineBlock';
 export {
   Blockquote,
   type BlockquoteOptions,
-} from '@tiptap/extension-blockquote';
+} from './BlockQuote';
 export { Div, type DivOptions } from './Div';
 export { CodeBlock, CodeBlockLowlightOptions };
 export { Heading, type HeadingOptions } from '@tiptap/extension-heading';

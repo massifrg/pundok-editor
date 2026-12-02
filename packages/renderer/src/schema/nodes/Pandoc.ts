@@ -6,7 +6,7 @@ import { Text } from '@tiptap/extension-text';
 import { Selection } from '@tiptap/pm/state';
 import type { Command } from '@tiptap/pm/state';
 
-import { Blockquote, BlockquoteOptions } from '@tiptap/extension-blockquote'
+import { Blockquote, BlockquoteOptions } from './BlockQuote'
 import { Break, BreakOptions } from './Break'
 import { BulletList, BulletListOptions } from '@tiptap/extension-bullet-list'
 import { Caption, CaptionOptions } from './Caption'
