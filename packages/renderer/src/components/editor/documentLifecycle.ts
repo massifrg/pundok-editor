@@ -226,6 +226,10 @@ export async function openDocument(
   const docState = host.docState();
   const editorKey = host.editorKey();
   if (!context?.path) {
+    if (context?.configurationName) {
+      await host.newDocument(context.configurationName);
+      return;
+    }
     if (editorKey) {
       const { configuration, workingFolder, workingFormat } = docState || {};
       showOpenDocumentDialog({

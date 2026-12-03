@@ -47,8 +47,8 @@ export function parseCommandLineOpts(
   //@ts-ignore
   const { _: filenames, config, line, noCheck } = parsed;
   let filename = filenames && filenames[0];
-  if (filename) {
-    if (!isAbsolute(filename))
+  if (filename || config) {
+    if (filename && !isAbsolute(filename))
       filename = resolve(pwd || process.cwd(), filename);
     const ipcHub = windowWithIpc.ipcHub;
     ipcHub.fireEventOpenDocument({

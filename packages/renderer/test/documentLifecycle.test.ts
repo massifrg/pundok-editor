@@ -1,7 +1,10 @@
 // @vitest-environment happy-dom
 
 import { describe, expect, it, vi } from 'vitest';
-import { loadDocument } from '../src/components/editor/documentLifecycle';
+import {
+  loadDocument,
+  openDocument,
+} from '../src/components/editor/documentLifecycle';
 
 describe('loadDocument', () => {
   it('keeps the previous DocState when loading is deferred for unsaved changes', async () => {
@@ -32,5 +35,20 @@ describe('loadDocument', () => {
     expect(host.setPendingBeforeLoadDoc).toHaveBeenCalledWith({ doc });
     expect(host.editor.destroy).not.toHaveBeenCalled();
     expect(host.updateEditorDocState).not.toHaveBeenCalled();
+  });
+});
+
+describe('openDocument', () => {
+  it('creates an empty document with the requested configuration when no path is provided', async () => {
+    const newDocument = vi.fn();
+    const host = {
+      docState: () => undefined,
+      editorKey: () => 'main',
+      newDocument,
+    };
+
+    await openDocument(host, { configurationName: 'custom' });
+
+    expect(newDocument).toHaveBeenCalledWith('custom');
   });
 });
