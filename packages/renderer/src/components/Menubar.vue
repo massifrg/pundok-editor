@@ -43,10 +43,6 @@
             :icon="button.icon" :transformation-log="transformationLog" :transformation-failed="transformationFailed" />
           <CodemirrorButton v-if="button.name === 'markdown' && visible" :editor="editor" :icon="button.icon"
             @click="collapse" />
-          <!-- <q-badge v-if="button.name === 'configurationBadge' && visible && gui.showConfiguration &&
-            configSummaries.length === 1" color="accent">
-            <b>{{ configuration?.name || 'unknown' }}</b>
-          </q-badge> -->
           <ChooseConfigButton v-if="button.name === 'reloadConfiguration' && visible" :icon="button.icon"
             :current-configuration-name="configuration?.name" :current-project-name="project?.name"
             :title="$t('document.reloadWithConfiguration')"
@@ -92,6 +88,7 @@
       <q-space />
       <ToolbarButton v-if="gui.isDevelopmentMode" icon="debug" title="debug" @click="debug" />
 
+      <q-badge v-if="gui.showConfiguration" color="accent"> <b>{{ configuration?.name || 'unknown' }}</b> </q-badge>
       <q-badge v-if="gui.showEditorVersion" color="positive"><i>{{ version }}</i></q-badge>
       <q-badge v-if="gui.showEditorKey" color="secondary"><b>{{ editorKey }}</b></q-badge>
 
