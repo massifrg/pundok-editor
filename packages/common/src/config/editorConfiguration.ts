@@ -45,7 +45,7 @@ export class PundokEditorConfig implements PundokEditorConfigInit {
   copyFormat?: string;
   /** the names of the formats that are more visible in the GUI with this configuration */
   mainFormats?: string[];
-  /** A JSON-stringified document used as a template for new documents. */
+  /** The filename of a document used as a template for new documents. */
   documentTemplate?: string | undefined;
   /** Auto delimiters that get added to Pandoc's `Quoted(SingleQuote)` and `Quoted(DoubleQuote)
    * in the editor. */
