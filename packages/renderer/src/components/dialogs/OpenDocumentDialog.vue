@@ -351,10 +351,13 @@ export default {
       let converters = this.isInputDialog
         ? this.inputConverters.map(ic => documentFormatFromInputConverter(ic, source))
         : this.outputConverters.map(oc => documentFormatFromOutputConverter(oc, source))
-      const otherMainFormats = this.otherConfiguration?.mainFormats || []
+      const mainFormats = uniq([
+        ...(this.configuration?.mainFormats || []),
+        ...(this.otherConfiguration?.mainFormats || []),
+      ])
       let pandocFormats = this.pandocFormats
         .filter(f => this.isInputDialog ? f.input === true : f.output === true)
-        .filter(f => this.showAllFormats || (f.priority || 0) >= 1 || otherMainFormats.includes(f.name || ''))
+        .filter(f => this.showAllFormats || (f.priority || 0) >= 1 || mainFormats.includes(f.name || ''))
         .map(f => documentFormatFromPandocFormatDescription(f))
       let formats = [...converters, ...pandocFormats]
       if (this.isInputDialog && formats[0].ftype !== 'guess')
@@ -899,20 +902,14 @@ export default {
         <q-space />
         <template v-if="supportsOtherConfiguration">
           <span class="q-pa-md">{{ $t('fileDialog.labels.otherConfiguration') }}</span>
-          <q-btn-dropdown
-            :label="otherConfigurationName || $t('fileDialog.labels.none')"
-            no-caps auto-close dense class="q-my-xs"
-          >
+          <q-btn-dropdown :label="otherConfigurationName || $t('fileDialog.labels.none')" no-caps auto-close dense
+            class="q-my-xs">
             <q-list>
               <q-item clickable dense @click="selectOtherConfiguration()">
                 <q-item-section>{{ $t('fileDialog.labels.none') }}</q-item-section>
               </q-item>
-              <q-item
-                v-for="config in otherConfigurations"
-                :key="config.name"
-                clickable dense
-                @click="selectOtherConfiguration(config.name)"
-              >
+              <q-item v-for="config in otherConfigurations" :key="config.name" clickable dense
+                @click="selectOtherConfiguration(config.name)">
                 <q-item-section>
                   <q-item-label>{{ config.name }}</q-item-label>
                   <q-item-label v-if="config.description" caption>{{ config.description }}</q-item-label>
