@@ -55,7 +55,13 @@ app.on('window-all-closed', () => {
 /**
  * @see https://www.electronjs.org/docs/v14-x-y/api/app#event-activate-macos Event: 'activate'
  */
-app.on('activate', restoreOrCreateWindow);
+app.on('activate', () => {
+  void restoreOrCreateWindow()
+    .then((windowWithIpc) => {
+      if (windowWithIpc.ipcHub) mainWindowWithIpc = windowWithIpc;
+    })
+    .catch((e) => console.error('Failed restore window:', e));
+});
 
 /**
  * Create app window when background process will be ready
@@ -130,7 +136,6 @@ app
   .whenReady()
   .then(() => copyMissingStaticResourcesInUserDir((msg) => console.log(msg)));
 
-app.on('before-quit', async () => {
-  // TODO: check if the document has unsaved changes
-  // event.preventDefault()
+app.on('before-quit', (event) => {
+  mainWindowWithIpc?.ipcHub.handleBeforeQuit(event);
 });

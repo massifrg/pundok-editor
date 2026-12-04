@@ -209,6 +209,11 @@ export const ACTION_CLOSE_EDITOR: BaseEditorAction = {
   label: 'close editor',
 };
 
+export interface CloseEditorActionProps {
+  closeWindow?: boolean;
+  quitApp?: boolean;
+}
+
 export const ACTION_SHOW_PROJECT_STRUCTURE_DIALOG: BaseEditorAction = {
   name: 'show-project-structure',
   label: 'show project structure',

@@ -425,7 +425,7 @@ export class LocalBackend implements Backend {
   }
 
   async setValue(key: string, value?: any): Promise<void> {
-    window.ipc.setValue(key, JSON.stringify(value));
+    return window.ipc.setValue(key, JSON.stringify(value));
   }
 
   getValue(key: BackendValueKey) {
