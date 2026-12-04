@@ -93,13 +93,13 @@ export interface SearchAndReplace extends Automation {
   optionCycle?: boolean;
   /** Search for whole words. */
   optionWholeWord?: boolean;
-  /** How to change capitalization on replaced text. (TODO: replace with actions) */
+  /** How to change capitalization on replaced text. (deprecated: replaced with actions) */
   capitalize?: Capitalize;
-  /** Marks to add to replaced text. (TODO: replace with actions) */
+  /** Marks to add to replaced text. (deprecated: replaced with actions) */
   addMarks?: SearchAndReplaceMark[];
-  /** Custom styles to add to replaced text. (TODO: replace with actions) */
+  /** Custom styles to add to replaced text. (deprecated: replaced with actions) */
   addStyles?: string[];
-  /** Custom `Span` Marks to add to replaced text. (TODO: replace with actions) */
+  /** Custom `Span` Marks to add to replaced text. (deprecated: replaced with actions) */
   addSpans?: CustomSpan[];
   /** SearchAndReplaceAction */
   actions?: ActionNameWithProps[];
