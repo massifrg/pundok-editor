@@ -144,7 +144,7 @@ function createPandocTableSection(
         : isString(cellContent)
           ? createCellContent(cellContent)
           : cellContent;
-      const cellType = isHeader ? types[TABLE_ROLE_CELL] : types[TABLE_ROLE_HEADER_CELL];
+      const cellType = isHeader ? types[TABLE_ROLE_HEADER_CELL] : types[TABLE_ROLE_CELL];
       // console.log(`CELL TYPE:`)
       // console.log(cellType)
       const cell = createCell(cellType, content);
