@@ -6,13 +6,13 @@
     11
   ],
   "description": "the default, hard-coded, configuration",
-  "tiptap": {
-    "options": {
-      "codeBlock": {
-        "defaultLanguage": "latex"
-      }
-    }
-  },
+  "mainFormats": [
+    "json",
+    "xml",
+    "markdown",
+    "docx",
+    "html"
+  ],
   "autoDelimiters": {
     "SingleQuote": [
       "‘",
