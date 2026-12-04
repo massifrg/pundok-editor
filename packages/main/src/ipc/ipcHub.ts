@@ -157,6 +157,8 @@ export class IpcHub implements RendererHub {
   }
 
   handleWindowClose(event: Electron.Event) {
+    if (import.meta.env.DEV) return;
+
     if (this.allowWindowClose) {
       this.allowWindowClose = false;
       this.closeRequestPending = false;
