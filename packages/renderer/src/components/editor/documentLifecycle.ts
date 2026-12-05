@@ -9,6 +9,7 @@ import {
   COLOR_SAVED_ONLY_AS_COPY,
   splitFolderAndDoc,
   asInputFormat,
+  documentFormatForFilename,
   getDefaultWorkingFormat,
   getDefaultCopyFormat,
   getHardcodedEditorConfig,
@@ -172,9 +173,50 @@ export async function newDocument(
     host.setPendingBeforeNewDoc({ configurationName, content });
     return;
   }
-  const isNew = !content;
   try {
     if (configurationName) await host.setConfiguration(configurationName);
+    if (!content) {
+      const documentTemplate = host.configuration?.documentTemplate;
+      if (documentTemplate && host.backend) {
+        try {
+          const templateFilename = documentTemplate
+            .replaceAll('\\', '/')
+            .split('/')
+            .pop();
+          if (!templateFilename) throw new Error('template has no filename');
+          const templateResource = (
+            await host.backend.findResourceFiles(
+              new RegExp(
+                `^${templateFilename.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`,
+              ),
+              {
+                kind: 'document',
+                project: host.docState()?.project,
+                configurationName,
+              },
+            )
+          )[0];
+          if (!templateResource) throw new Error('template file not found');
+          const templateDocument = await host.backend.open({
+            path: templateResource.path,
+            documentFormat: documentFormatForFilename(
+              templateFilename,
+              host.configuration,
+            ),
+            project: host.docState()?.project,
+            configurationName,
+            editorKey: host.editorKey(),
+          });
+          content = templateDocument.content;
+        } catch (error) {
+          console.warn(
+            `can't load document template "${documentTemplate}":`,
+            error,
+          );
+        }
+      }
+    }
+    const isNew = !content;
     // @ts-ignore
     const prevDocState: Partial<DocStateUpdate> = host.docState() || {};
     host.editor?.destroy();
@@ -226,6 +268,10 @@ export async function openDocument(
   const docState = host.docState();
   const editorKey = host.editorKey();
   if (!context?.path) {
+    if (context?.configurationName) {
+      await host.newDocument(context.configurationName);
+      return;
+    }
     if (editorKey) {
       const { configuration, workingFolder, workingFormat } = docState || {};
       showOpenDocumentDialog({

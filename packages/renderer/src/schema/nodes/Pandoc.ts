@@ -6,7 +6,7 @@ import { Text } from '@tiptap/extension-text';
 import { Selection } from '@tiptap/pm/state';
 import type { Command } from '@tiptap/pm/state';
 
-import { Blockquote, BlockquoteOptions } from '@tiptap/extension-blockquote'
+import { Blockquote, BlockquoteOptions } from './BlockQuote'
 import { Break, BreakOptions } from './Break'
 import { BulletList, BulletListOptions } from '@tiptap/extension-bullet-list'
 import { Caption, CaptionOptions } from './Caption'
@@ -183,7 +183,10 @@ import {
   NODE_NAME_TABLE_ROW,
   SK,
 } from '../../common';
-import { setActionShowSearchDialog } from '../../actions';
+import {
+  setActionShowSearchDialog,
+  setActionToggleTableTools,
+} from '../../actions';
 import { lowlight } from '../helpers/lowlight';
 import { asTiptapCommand } from '../helpers';
 
@@ -471,6 +474,10 @@ export const Pandoc = Document.extend<PandocOptions>({
       },
       [SK.SHOW_REPLACE_DIALOG]: () => {
         setActionShowSearchDialog(this.editor.state, false)
+        return true
+      },
+          [SK.TOGGLE_TABLE_TOOLS]: () => {
+        setActionToggleTableTools(this.editor.state)
         return true
       }
     }

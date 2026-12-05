@@ -330,6 +330,8 @@ export function isMainToRendererChannel(channel: IpcChannel) {
 
 export const IPC_VALUE_NEW_PROJECT_NAME = 'new-project-name';
 export const IPC_VALUE_WINDOW_TITLE = 'window-title';
+export const IPC_VALUE_APP_QUIT = 'app-quit';
+export const IPC_VALUE_CLOSE_WINDOW = 'close-window';
 export const IPC_MAIN_EDITOR_KEY = 'main-editor-key';
 
 /** Types of messages from Main to Renderer. */
@@ -370,7 +372,14 @@ export interface ServerMessageSetProject extends ServerMessage {
 
 /** Kind of command to be executed in the Renderer. */
 export type CommandToRenderer =
-  'open' | 'save' | 'save-as' | 'import' | 'export' | 'new-project';
+  | 'open'
+  | 'save'
+  | 'save-as'
+  | 'import'
+  | 'export'
+  | 'new-project'
+  | 'close'
+  | 'quit';
 
 /** A message from Main to Renderer to issue a command inside the editor. */
 export interface ServerMessageCommand extends ServerMessage {

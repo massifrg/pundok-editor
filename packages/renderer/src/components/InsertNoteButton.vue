@@ -1,5 +1,5 @@
 <template>
-  <q-btn-dropdown auto-close icon="note_add" color="grey-5" split dense size="sm" dropdown-icon="menu_down"
+  <q-btn-dropdown auto-close :icon="icon || 'note_add'" color="grey-5" split dense size="sm" dropdown-icon="menu_down"
     :title="title" :disable-main-btn="disabled" :disable-dropdown="disabled" @click="$emit('insertNote')">
     <q-list>
       <q-item v-for="nt in noteTypes" :key="nt" density="compact" :value="nt" :title="`insert a new ${nt}`" dense
@@ -38,12 +38,13 @@ setupQuasarIcons()
 
 <script lang="ts">
 import ToolbarButton from './ToolbarButton.vue'
-import { DEFAULT_NOTE_TYPE, NoteStyle, shortcutSuffix } from '../common'
+import { DEFAULT_NOTE_TYPE, NoteStyle } from '../common'
+import { localizedShortcut } from './helpers';
 import { getEditorConfiguration } from '../schema';
 import { setViewActionCloseNotes, setViewActionExpandNotes } from '../actions';
 
 export default {
-  props: ['editor', 'disabled', 'shortcut'],
+  props: ['editor', 'disabled', 'shortcut', 'icon'],
   emits: ['insertNote'],
   components: {
     ToolbarButton
@@ -63,7 +64,9 @@ export default {
       return this.noteTypes[index >= 0 ? index : 0]
     },
     title() {
-      return `insert a new ${this.defaultNoteType}` + shortcutSuffix(this.shortcut)
+      const shortcutText = localizedShortcut(this.shortcut, this.$t, this.$te);
+      return `insert a new ${this.defaultNoteType}` +
+        (shortcutText ? ` – [${shortcutText}]` : '')
     }
   },
   methods: {

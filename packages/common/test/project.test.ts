@@ -210,6 +210,16 @@ describe('project utilities', () => {
         mainFormats: ['html'],
         copyFormat: 'html',
         workingFormat: 'markdown',
+        toolbar: {
+          buttons: [
+            {
+              name: 'markdown',
+              group: 'document',
+              visible: true,
+              props: { mode: 'preview' },
+            },
+          ],
+        },
       },
     } as PundokEditorProject;
 
@@ -234,6 +244,7 @@ describe('project utilities', () => {
       'rawBlocks',
       'inputConverters',
       'outputConverters',
+      'toolbar',
     ]);
     expect(
       serialized.editorConfig.customStyles.map(
@@ -245,9 +256,88 @@ describe('project utilities', () => {
         (item: { name: string }) => item.name,
       ),
     ).toEqual(['a-search', 'a-search-later', 'z-selection', 'z-filter']);
+    expect(serialized.editorConfig.toolbar.buttons[0].props).toEqual({
+      mode: 'preview',
+    });
   });
 
   describe('project configuration computation', () => {
+    it('merges toolbar buttons by name with inherited definitions taking precedence', async () => {
+      const baseConfiguration = new PundokEditorConfig({
+        name: 'base',
+        version: [1],
+        toolbar: {
+          buttons: [
+            { name: 'base-only', group: 'document', visible: true },
+            { name: 'overridden', group: 'inline', visible: true },
+          ],
+        },
+      });
+      const project: PundokEditorProject = {
+        name: 'project',
+        path: '/projects/test',
+        rootDocument: 'index.md',
+        configurations: ['base'],
+        editorConfig: {
+          toolbar: {
+            buttons: [
+              { name: 'overridden', group: 'insert', visible: false },
+              { name: 'project-only', group: 'block', visible: false },
+            ],
+          },
+          remove: {},
+        },
+      };
+
+      const computedProject = await computeProjectConfiguration(
+        project,
+        async () => baseConfiguration,
+      );
+
+      expect(computedProject.computedConfig?.toolbar?.buttons).toEqual([
+        { name: 'overridden', group: 'inline', visible: true },
+        { name: 'project-only', group: 'block', visible: false },
+        { name: 'base-only', group: 'document', visible: true },
+      ]);
+    });
+
+    it('keeps whichever toolbar is defined when the other configuration has none', () => {
+      const toolbar = {
+        buttons: [{ name: 'markdown', group: 'document' as const }],
+      };
+      const withoutToolbar = new PundokEditorConfig({
+        name: 'without',
+        version: [1],
+      });
+      const withToolbar = new PundokEditorConfig({
+        name: 'with',
+        version: [1],
+        toolbar,
+      });
+
+      expect(withoutToolbar.addConfiguration(withToolbar).toolbar).toEqual(
+        toolbar,
+      );
+      expect(withToolbar.addConfiguration(withoutToolbar).toolbar).toEqual(
+        toolbar,
+      );
+    });
+
+    it('keeps toolbar buttons absent when neither configuration defines them', () => {
+      const base = new PundokEditorConfig({
+        name: 'base',
+        version: [1],
+        toolbar: {},
+      });
+      const enriching = new PundokEditorConfig({
+        name: 'enriching',
+        version: [1],
+        toolbar: {},
+      });
+
+      expect(base.addConfiguration(enriching).toolbar).toEqual({});
+    });
+
     it('merges inherited configurations and removes the requested inherited elements', async () => {
       const baseConfiguration = new PundokEditorConfig({
         name: 'base',

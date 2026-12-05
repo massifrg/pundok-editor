@@ -141,6 +141,14 @@
               v-else-if="tab.name === 'autoDelimiters'"
               v-model="values.autoDelimiters"
             />
+            <InterfaceEditor
+              v-else-if="tab.name === 'interface'"
+              v-model="values.toolbar"
+              :editor="editor"
+              :current-buttons="currentToolbarButtons"
+              :custom-styles="availableCustomStyles"
+              :custom-classes="availableCustomClasses"
+            />
             <div
               v-for="field in tab.fields"
               v-else
@@ -341,6 +349,7 @@ import type {
   PundokEditorConfigInit,
   PundokEditorProject,
   ResourceFile,
+  ToolbarButtonDef,
 } from '../common';
 import {
   DEFAULT_MAIN_FORMATS,
@@ -363,6 +372,7 @@ import RawElementsEditor from './confeditors/RawElementsEditor.vue';
 import OutputConvertersEditor from './confeditors/OutputConvertersEditor.vue';
 import AutomationsEditor from './confeditors/AutomationsEditor.vue';
 import AutoDelimitersEditor from './confeditors/AutoDelimitersEditor.vue';
+import InterfaceEditor from './confeditors/InterfaceEditor.vue';
 import PandocFormatExtensionsEditor from './confeditors/PandocFormatExtensionsEditor.vue';
 import MainFormatsEditor from './confeditors/MainFormatsEditor.vue';
 import {
@@ -395,7 +405,8 @@ type EditorConfigField = {
     | 'outputConverters'
     | 'automations'
     | 'rawElements'
-    | 'autoDelimiters';
+    | 'autoDelimiters'
+    | 'interface';
 };
 
 type EditorConfigTab = {
@@ -540,6 +551,12 @@ const fields: EditorConfigField[] = [
     description: 'configEditor.automations.description',
     kind: 'automations',
   },
+  {
+    name: 'toolbar',
+    label: 'configEditor.interface.label',
+    description: 'configEditor.interface.description',
+    kind: 'interface',
+  },
 ];
 
 const groupedFields = (names: (keyof PundokEditorConfigInit)[]) =>
@@ -568,6 +585,11 @@ const tabs: EditorConfigTab[] = [
     fields: [],
   },
   {
+    name: 'interface',
+    label: 'configEditor.tabs.interface',
+    fields: groupedFields(['toolbar']),
+  },
+  {
     name: 'file-formats',
     label: 'configEditor.tabs.documentTypes',
     fields: groupedFields([
@@ -591,6 +613,7 @@ const tabs: EditorConfigTab[] = [
           'defaultRawFormat',
           'rawInlines',
           'rawBlocks',
+          'toolbar',
         ].includes(field.name),
     )
     .map((field) => ({
@@ -615,6 +638,10 @@ export default {
       default: undefined,
     },
     editor: { type: Object as PropType<Editor>, default: undefined },
+    currentToolbarButtons: {
+      type: Array as PropType<ToolbarButtonDef[]>,
+      default: () => [],
+    },
   },
   emits: ['save', 'close'],
   components: {
@@ -631,6 +658,7 @@ export default {
     OutputConvertersEditor,
     AutomationsEditor,
     AutoDelimitersEditor,
+    InterfaceEditor,
     PandocFormatExtensionsEditor,
     MainFormatsEditor,
   },
@@ -703,6 +731,34 @@ export default {
       PundokEditorProject['computedConfig']
     >['customAttributes'] {
       return this.inheritedItems('customAttributes');
+    },
+    availableCustomStyles(): CustomStyleDef[] {
+      return [
+        ...(this.inheritedCustomStyles || []),
+        ...(this.values.customStyles || []),
+      ]
+        .filter(
+          (style, index, all) =>
+            all.findIndex((candidate) => candidate.name === style.name) ===
+            index,
+        )
+        .filter((style) => !this.removedCustomStyles.includes(style.name));
+    },
+    availableCustomClasses(): CustomClass[] {
+      return [
+        ...(this.inheritedCustomClasses || []),
+        ...(this.values.customClasses || []),
+      ]
+        .filter(
+          (customClass, index, all) =>
+            all.findIndex(
+              (candidate) => candidate.name === customClass.name,
+            ) === index,
+        )
+        .filter(
+          (customClass) =>
+            !this.removedCustomClasses.includes(customClass.name),
+        );
     },
     inheritedCustomMetadata(): NonNullable<
       PundokEditorProject['computedConfig']
@@ -873,7 +929,10 @@ export default {
           field.name === 'rawBlocks'
         ) {
           values[field.name] = value || [];
-        } else if (field.name === 'autoDelimiters') {
+        } else if (
+          field.name === 'autoDelimiters' ||
+          field.name === 'toolbar'
+        ) {
           values[field.name] = value;
         } else {
           values[field.name] = value;

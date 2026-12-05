@@ -1,5 +1,6 @@
 <template>
-  <ToolbarButton icon="code_block_tags" title="insert or convert a RawBlock">
+  <ToolbarButton :icon="icon || 'code_block_tags'" title="insert or convert a RawBlock"
+    :shortcut="SHORTCUT_KEYS.CONVERT_TO_RAWBLOCK.shortcut">
     <q-popup-proxy @update:model-value="popupStateChange">
       <q-splitter v-model="splitterModel" style="min-width: 400px">
         <template v-slot:before>
@@ -82,7 +83,7 @@
 <script lang="ts">
 import ToolbarButton from './ToolbarButton.vue';
 import { isArray, isString, uniq } from 'lodash-es';
-import { DEFAULT_RAW_INLINES, InsertableRaw } from '../common';
+import { DEFAULT_RAW_INLINES, InsertableRaw, SHORTCUT_KEYS } from '../common';
 import { setupQuasarIcons } from './helpers/quasarIcons';
 import {
   ACTION_UPDATE_DOC_STATE,
@@ -113,11 +114,12 @@ const rawBlockUsage: Record<string, RawBlockUsage> = {};
 export default {
   setup() {
     setupQuasarIcons();
+    return { SHORTCUT_KEYS };
   },
   components: {
     ToolbarButton,
   },
-  props: ['editor', 'sortable'],
+  props: ['editor', 'sortable', 'icon'],
   data() {
     return {
       tic: 0,

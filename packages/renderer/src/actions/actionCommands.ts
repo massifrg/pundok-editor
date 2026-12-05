@@ -9,6 +9,7 @@ import {
   ACTION_CLOSE_EDITOR,
   ACTION_SETUP_VIEWER,
   ACTION_SHOW_SEARCH_DIALOG,
+  ACTION_TOGGLE_TABLE_TOOLS,
   BaseEditorAction,
   ACTION_SHOW_RESULT_MESSAGE,
   ACTION_SET_META_MAP_TEXT,
@@ -139,6 +140,17 @@ export function setActionShowSearchDialog(
       ...ACTION_SHOW_SEARCH_DIALOG,
       editorKey,
       props: { searchOnly },
+    });
+}
+
+export function setActionToggleTableTools(
+  stateOrKey: EditorState | EditorKeyType,
+) {
+  const editorKey = editorKeyFrom(stateOrKey);
+  if (editorKey)
+    useActions().setAction({
+      ...ACTION_TOGGLE_TABLE_TOOLS,
+      editorKey,
     });
 }
 

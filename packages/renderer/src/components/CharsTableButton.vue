@@ -1,5 +1,6 @@
 <template>
-  <ToolbarButton icon="insert_unicode_char" title="insert Unicode character" @click="tableVisible = !tableVisible">
+  <ToolbarButton :icon="icon || 'insert_unicode_char'" :title="$t('toolbarButtons.unicodeCharacter')"
+    @click="tableVisible = !tableVisible">
     <q-dialog v-model="tableVisible">
       <q-card>
         <q-card-actions>
@@ -160,7 +161,7 @@ function blockToBlockOption(blockName: string, b?: BlockDesc): BlockOption {
 }
 
 export default defineComponent({
-  props: ['editor'],
+  props: ['editor', 'icon'],
   components: {
     ToolbarButton,
   },

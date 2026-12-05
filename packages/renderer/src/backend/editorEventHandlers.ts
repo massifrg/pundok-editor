@@ -24,6 +24,7 @@ import {
   ACTION_BACKEND_SET_CONTENT,
   ACTION_BACKEND_SET_CONTENT_WITH_PROJECT,
   ACTION_BACKEND_SET_PROJECT,
+  ACTION_CLOSE_EDITOR,
   ACTION_DOCUMENT_EXPORT,
   ACTION_DOCUMENT_IMPORT,
   ACTION_DOCUMENT_OPEN,
@@ -149,6 +150,14 @@ export async function handleEditorEvent(
           break;
         case 'new-project':
           baseAction = ACTION_PROJECT_NEW;
+          break;
+        case 'close':
+          baseAction = ACTION_CLOSE_EDITOR;
+          props = { closeWindow: true };
+          break;
+        case 'quit':
+          baseAction = ACTION_CLOSE_EDITOR;
+          props = { quitApp: true };
           break;
         default:
           return;

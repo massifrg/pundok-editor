@@ -21,6 +21,7 @@ const CurrentRenderingsDialog = defineAsyncComponent(
 const props = defineProps<{
   editor?: Editor;
   renderingTargets?: readonly RenderingTarget[];
+  icon?: string;
 }>();
 const { t } = useI18n();
 const emit = defineEmits<{
@@ -262,7 +263,7 @@ function stopRendering(converterName: string, path?: string): void {
       dense
       size="sm"
       color="grey-5"
-      :icon="renderingProcesses.length ? undefined : 'document_render'"
+      :icon="renderingProcesses.length ? undefined : icon || 'document_render'"
       :title="dropdownTitle"
       @click="clickMain"
     >

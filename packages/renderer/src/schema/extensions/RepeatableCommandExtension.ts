@@ -17,10 +17,11 @@ import {
 import { CellSelection } from '@massifrg/prosemirror-tables-sections';
 import { NodeWithPos, RawCommands, UnionCommands } from '@tiptap/vue-3';
 import {
-  NODE_NAME_TABLE_CELL, NODE_NAME_TABLE_HEADER, NODE_NAME_TABLE_ROW, shortcutSuffix, SK
+  NODE_NAME_TABLE_CELL, NODE_NAME_TABLE_HEADER, NODE_NAME_TABLE_ROW, SK
 } from '../../common';
 import { isString } from 'lodash-es';
-import { t } from '../../i18n'
+import { localizedShortcut } from '../../components/helpers';
+import { t, te } from '../../i18n'
 
 type RepeatableCommandName = keyof RawCommands;
 type RepeatableCommandArgs<T extends RepeatableCommandName = RepeatableCommandName> = any[];
@@ -386,7 +387,9 @@ export function getCurrentRepeatableCommand(
 }
 
 export function currentRepeatableCommandTooltip(state: EditorState): string {
-  let tooltip = t('repeatLastCommand') + shortcutSuffix('SK.REPEAT_COMMAND');
+  const shortcutText = localizedShortcut(SK.REPEAT_COMMAND, t, te);
+  let tooltip = t('repeatLastCommand') +
+    (shortcutText ? ` – [${shortcutText}]` : '');
   const repeatable = getCurrentRepeatableCommand(state);
   if (repeatable) tooltip += `: ${describeRepeatableCommand(repeatable)}`;
   return tooltip;

@@ -26,6 +26,7 @@ import {
   ACTION_NEW_EMPTY_DOCUMENT,
   ACTION_SHOW_RESULT_MESSAGE,
   ACTION_SHOW_SEARCH_DIALOG,
+  ACTION_TOGGLE_TABLE_TOOLS,
   executeEditorAction,
   ACTION_NEW_DOCUMENT,
   ACTION_DOCUMENT_SAVE_AS,
@@ -38,6 +39,7 @@ import {
   ACTION_DOCUMENT_OPEN,
   ACTION_SHOW_PROJECT_STRUCTURE_DIALOG,
   ACTION_CLOSE_EDITOR,
+  type CloseEditorActionProps,
   ACTION_DOCUMENT_TRANSFORM,
   ACTION_SELECT_NEXT,
   ACTION_SELECT_PREV,
@@ -91,13 +93,20 @@ export function routeLastAction(
           const docState = (props as UpdateDocStateActionProps).docState;
           console.log('UPDATING DOC STATE...');
           if (docState) {
+            host.allowBrowserClose = false;
             host.savedChanges = !docState.unsavedChanges;
             host.savedChangesAsCopy = !docState.unsavedChangesAsCopy;
           }
         }
         break;
       case ACTION_CLOSE_EDITOR.name:
-        host.setClosePending();
+        if ((props as CloseEditorActionProps | undefined)?.quitApp) {
+          host.requestAppQuit();
+        } else if (
+          (props as CloseEditorActionProps | undefined)?.closeWindow
+        ) {
+          host.requestWindowClose();
+        } else host.setClosePending();
         break;
       case ACTION_BACKEND_SET_PROJECT.name:
         {
@@ -271,6 +280,9 @@ export function routeLastAction(
         break;
       case ACTION_SHOW_SEARCH_DIALOG.name:
         host.visibleSearchAndReplaceDialog = true;
+        break;
+      case ACTION_TOGGLE_TABLE_TOOLS.name:
+        host.toggleTableTools();
         break;
       case ACTION_NEW_EMPTY_DOCUMENT.name:
         {

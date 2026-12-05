@@ -4,10 +4,12 @@
       :saved-changes="savedChanges" :saved-changes-as-copy="savedChangesAsCopy" :document-loading="documentLoading"
       :document-menu-refresh-key="documentMenuRefreshKey" :rendering-targets="renderingTargets"
       :transformation-log="transformationLog" :transformation-failed="transformationFailed" @new-document="newDocument"
+      :table-tools-toggle-request="tableToolsToggleRequest"
       @open-document="openDocument()" @toggle-search-and-replace-dialog="toggleSearchAndReplaceDialog()"
       @edit-node-or-mark-attributes="editNodeOrMarkAttributes"
       @show-configurations-dialog="visibleConfigurationDialog = true"
       @show-configuration-editor="visibleConfigurationEditor = true" @initialize-git-project="initializeGitProject"
+      @toolbar-visibility-change="toolbarButtonVisibility = $event"
       @manage-git-project="visibleGitChanges = true" @check-git-updates="visibleGitUpdates = true"
       @share-git-project="showGitRepository('publish')" @connect-git-project="showGitRepository('connect')"
       @clone-git-project="showGitRepository('clone')" @reload-with-configuration="reloadWithConfiguration"
@@ -47,7 +49,8 @@
           @new-editor="newSubEditor" @editor-minimized="projectStructureEditorMinimized = $event" />
         <ProjectConfigEditorDialog :visible="visibleConfigurationEditor" :editor="editor"
           :configuration="docState()?.project?.editorConfig || {}" :project="docState()?.project"
-          :project-configurations="docState()?.project?.configurations || []" @save="saveProject"
+          :project-configurations="docState()?.project?.configurations || []"
+          :current-toolbar-buttons="toolbarButtonVisibility" @save="saveProject"
           @close="visibleConfigurationEditor = false" />
         <NewProjectDialog :editor="editor" :visible="visibleNewProjectDialog"
           @close="visibleNewProjectDialog = false" />
@@ -99,10 +102,13 @@ import {
   type OutputConverter,
   type PundokEditorConfig,
   type PundokEditorProject,
+  type ToolbarButtonDef,
   EditorKeyType,
   ProjectComponent,
   DocumentContext,
   IPC_MAIN_EDITOR_KEY,
+  IPC_VALUE_APP_QUIT,
+  IPC_VALUE_CLOSE_WINDOW,
   COLOR_SAVED_ONLY_AS_COPY,
   PandocFilterTransform,
   NODE_NAME_INDEX_TERM,
@@ -261,6 +267,10 @@ export default {
       // complain if the document, in its current state, has just been exported but not saved in JSON
       complainIfJustExported: true,
       pending: undefined as PendingOperation | undefined,
+      appQuitRequested: false,
+      windowCloseRequested: false,
+      browserClosePending: false,
+      allowBrowserClose: false,
       configuration: undefined as PundokEditorConfig | undefined,
       message: null as FeedbackMessage | null,
       leftDrawerState: 'mini' as 'normal' | 'mini',
@@ -276,6 +286,7 @@ export default {
       visibleProjectStructureDialog: false,
       projectStructureEditorMinimized: false,
       visibleConfigurationEditor: false,
+      toolbarButtonVisibility: [] as ToolbarButtonDef[],
       projectStructureEditorKey: undefined as EditorKeyType | undefined,
       visibleNewProjectDialog: false,
       visibleGitChanges: false,
@@ -299,6 +310,7 @@ export default {
       renderingTargets: [] as RenderingTarget[],
       transformationLog: [] as string[],
       transformationFailed: false,
+      tableToolsToggleRequest: 0,
       transformationEditorKey: undefined as EditorKeyType | undefined,
       lastSavedDocumentPath: undefined as string | undefined,
       lastSavedDocumentProjectPath: undefined as string | undefined,
@@ -380,7 +392,8 @@ export default {
   },
 
   beforeUnmount() {
-    if (this.askToSaveChanges) this.setClosePending();
+    if (this.askToSaveChanges && !this.appQuitRequested)
+      this.setClosePending();
     if (this.editor) this.editor.destroy();
     document.removeEventListener('mousemove', this.changeLeftDrawerWidth);
     document.removeEventListener('mouseup', this.stopSettingLeftDrawerWidth);
@@ -646,6 +659,9 @@ export default {
     toggleSearchAndReplaceDialog() {
       return toggleSearchAndReplaceDialogState(this);
     },
+    toggleTableTools() {
+      this.tableToolsToggleRequest++;
+    },
     // methods for attributes editing
     editNodeOrMarkAttributes(
       nodeOrMark: SelectedNodeOrMark,
@@ -673,10 +689,23 @@ export default {
     saveProject(project: PundokEditorProject) {
       return projectManagement.saveProject(this, project);
     },
-    onClose(event: Event) {
+    onClose(event: BeforeUnloadEvent) {
+      if (this.appQuitRequested || this.windowCloseRequested) return;
+      if (!window.ipc) {
+        if (this.askToSaveChanges) {
+          if (!this.allowBrowserClose) {
+            this.browserClosePending = true;
+            this.setClosePending();
+          }
+          event.preventDefault();
+          event.returnValue = '';
+        }
+        return;
+      }
       if (this.askToSaveChanges) {
         this.setClosePending();
         event.preventDefault();
+        event.returnValue = '';
       }
     },
     setClosePending() {
@@ -698,8 +727,68 @@ export default {
         ];
       this.pending = pending;
     },
+    requestAppQuit() {
+      if (this.appQuitRequested) return;
+      if (this.windowCloseRequested) this.cancelWindowClose();
+      this.appQuitRequested = true;
+      if (this.askToSaveChanges) this.setClosePending();
+      else this.finishAppQuit();
+    },
+    finishAppQuit() {
+      if (!this.backend) {
+        this.appQuitRequested = false;
+        console.error('Cannot quit app: backend is unavailable');
+        return;
+      }
+      this.windowCloseRequested = false;
+      void this.backend.setValue(IPC_VALUE_APP_QUIT, true).catch((error) => {
+        this.appQuitRequested = false;
+        console.error('Failed to quit app:', error);
+      });
+    },
+    requestWindowClose() {
+      if (this.appQuitRequested || this.windowCloseRequested) return;
+      this.windowCloseRequested = true;
+      if (this.askToSaveChanges) this.setClosePending();
+      else this.finishWindowClose();
+    },
+    finishWindowClose() {
+      if (!this.backend) {
+        this.windowCloseRequested = false;
+        console.error('Cannot close window: backend is unavailable');
+        return;
+      }
+      void this.backend
+        .setValue(IPC_VALUE_CLOSE_WINDOW, true)
+        .catch((error) => {
+          this.windowCloseRequested = false;
+          console.error('Failed to close window:', error);
+        });
+    },
+    cancelWindowClose() {
+      this.windowCloseRequested = false;
+      void this.backend
+        ?.setValue(IPC_VALUE_CLOSE_WINDOW, false)
+        .catch((error) =>
+          console.error('Failed to cancel window close:', error),
+        );
+    },
+    cancelAppQuit() {
+      this.appQuitRequested = false;
+      void this.backend
+        ?.setValue(IPC_VALUE_APP_QUIT, false)
+        .catch((error) =>
+          console.error('Failed to cancel app quit:', error),
+        );
+    },
     cancelPending(pending: PendingOperation) {
       this.$emit('pending-canceled', pending);
+      if (pending.type === 'closing' && this.appQuitRequested)
+        this.cancelAppQuit();
+      else if (pending.type === 'closing' && this.windowCloseRequested)
+        this.cancelWindowClose();
+      else if (pending.type === 'closing' && this.browserClosePending)
+        this.browserClosePending = false;
       if (pending.type === 'loading') this.documentLoading = false;
       switch (pending.type) {
         case 'new':
@@ -719,8 +808,21 @@ export default {
           }
           break;
         case 'closing':
-          this.setDocumentAsNativelySaved();
-          if (this.isMainEditor) {
+          if (this.appQuitRequested) {
+            this.finishAppQuit();
+          } else if (this.windowCloseRequested) {
+            this.setDocumentAsNativelySaved();
+            this.finishWindowClose();
+          } else if (this.browserClosePending) {
+            this.browserClosePending = false;
+            this.allowBrowserClose = true;
+            this.$q.notify({
+              message: 'Close the tab again to leave the editor.',
+              color: 'info',
+            });
+          } else {
+            this.setDocumentAsNativelySaved();
+            if (!this.isMainEditor) break;
             window.close();
           }
           break;
@@ -747,7 +849,16 @@ export default {
             );
             break;
           case 'closing':
-            if (this.isMainEditor) window.close();
+            if (this.appQuitRequested) this.finishAppQuit();
+            else if (this.windowCloseRequested) this.finishWindowClose();
+            else if (this.browserClosePending) {
+              this.browserClosePending = false;
+              this.$q.notify({
+                message: 'Document saved. Close the tab again to leave the editor.',
+                color: 'positive',
+              });
+            }
+            else if (this.isMainEditor) window.close();
             break;
         }
       };

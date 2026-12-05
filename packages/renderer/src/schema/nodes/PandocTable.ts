@@ -689,7 +689,7 @@ function increaseTableBodyHeaderRowsCommand(): Command {
     if (!body) return false;
     const { node, pos } = body;
     const attrs = node.attrs;
-    let { headRows, rowHeadColumns } = attrs;
+    let { headRows = 0, rowHeadColumns = 0 } = attrs;
     const maxRows = node.childCount;
     if (headRows >= maxRows) return false;
     if (dispatch) {
@@ -710,7 +710,7 @@ function decreaseTableBodyHeaderRowsCommand(): Command {
     if (!body) return false;
     const { node, pos } = body;
     const attrs = node.attrs;
-    let { headRows, rowHeadColumns } = attrs;
+    let { headRows = 0, rowHeadColumns = 0 } = attrs;
     if (headRows <= 0) return false;
     if (dispatch) {
       headRows--;
@@ -730,7 +730,7 @@ function increaseTableBodyHeaderColumnsCommand(): Command {
     if (!body) return false;
     const { node, pos } = body;
     const attrs = node.attrs;
-    let { headRows, rowHeadColumns } = attrs;
+    let { headRows = 0, rowHeadColumns = 0 } = attrs;
     if (rowHeadColumns >= tableBodyColumnsCount(node)) return false;
     if (dispatch) {
       rowHeadColumns++;
@@ -750,7 +750,7 @@ function decreaseTableBodyHeaderColumnsCommand(): Command {
     if (!body) return false;
     const { node, pos } = body;
     const attrs = node.attrs;
-    let { headRows, rowHeadColumns } = attrs;
+    let { headRows = 0, rowHeadColumns = 0 } = attrs;
     if (rowHeadColumns <= 0) return false;
     if (dispatch) {
       rowHeadColumns--;
@@ -1337,12 +1337,12 @@ function fixTableSectionCells(
     cellPos = tableStart + map[r * width];
     if (cellPos > sectionEnd) break;
     if (cellPos > sectionStart) {
-      sectionStartRow = sectionStartRow || r;
+      if (sectionStartRow === undefined) sectionStartRow = r;
       for (let c = 0; c < width; c++) {
         cellPos = map[r * width + c];
         if (!visited[cellPos]) {
           const cellNode = table.nodeAt(cellPos);
-          const sectionRow = sectionStartRow ? r - sectionStartRow : 0;
+          const sectionRow = r - sectionStartRow;
           const cellType =
             isHeadOrFoot || sectionRow < headRows || c < rowHeadColumns
               ? header_cell

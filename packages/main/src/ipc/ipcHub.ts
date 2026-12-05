@@ -1,6 +1,6 @@
 import type { BaseWindow, WebContentsView } from 'electron';
 import { spawnSync } from 'node:child_process';
-import { ipcMain, shell } from 'electron';
+import { app, ipcMain, shell } from 'electron';
 import {
   CommandToRenderer,
   type CxDocument,
@@ -9,6 +9,7 @@ import {
   EditorKeyType,
   type FeedbackMessage,
   IPC_CHANNELS,
+  IPC_VALUE_CLOSE_WINDOW,
   type PundokEditorProject,
   ServerMessage,
   ServerMessageCommand,
@@ -95,12 +96,27 @@ export class IpcHub implements RendererHub {
   mainEditorKey: EditorKeyType | undefined = undefined;
   pendingDocumentOpen: DocumentOpening | undefined = undefined;
   private readonly pendingFeedback: FeedbackMessage[] = [];
+  private closeRequestPending = false;
+  private allowWindowClose = false;
+  private quitRequestPending = false;
+  private allowQuit = false;
+  private appQuitInProgress = false;
 
   constructor(
     readonly baseWindow: BaseWindow,
     readonly editorView: WebContentsView,
   ) {
     this.handleIpcMainEvents();
+    this.baseWindow.on('close', (event) => this.handleWindowClose(event));
+    this.baseWindow.on('closed', () => {
+      // BaseWindow does not close the WebContentsView's webContents for us.
+      if (!this.editorView.webContents.isDestroyed())
+        this.editorView.webContents.close();
+      if (process.platform !== 'darwin' && !this.appQuitInProgress) {
+        this.allowQuit = true;
+        app.quit();
+      }
+    });
   }
 
   send(channel: IpcMainToRendererChannel, message: ServerMessage) {
@@ -120,6 +136,65 @@ export class IpcHub implements RendererHub {
         editorKey,
       });
     this.pendingFeedback.length = 0;
+  }
+
+  handleBeforeQuit(event: Electron.Event) {
+    if (this.allowQuit) {
+      this.allowQuit = false;
+      this.appQuitInProgress = true;
+      return;
+    }
+    if (!this.mainEditorKey || this.editorView.webContents.isDestroyed()) {
+      this.appQuitInProgress = true;
+      return;
+    }
+
+    event.preventDefault();
+    if (this.quitRequestPending) return;
+
+    this.quitRequestPending = true;
+    this.fireEventInRenderer('document', 'quit');
+  }
+
+  handleWindowClose(event: Electron.Event) {
+    if (import.meta.env.DEV) return;
+
+    if (this.allowWindowClose) {
+      this.allowWindowClose = false;
+      this.closeRequestPending = false;
+      return;
+    }
+    if (!this.mainEditorKey || this.editorView.webContents.isDestroyed())
+      return;
+
+    event.preventDefault();
+    if (this.closeRequestPending || this.quitRequestPending) return;
+
+    this.closeRequestPending = true;
+    this.fireEventInRenderer('document', 'close');
+  }
+
+  setWindowCloseDecision(confirmed: boolean) {
+    if (!this.closeRequestPending) return;
+
+    this.closeRequestPending = false;
+    if (confirmed) {
+      this.allowWindowClose = true;
+      if (process.platform !== 'darwin') this.allowQuit = true;
+      this.baseWindow.close();
+    }
+  }
+
+  setQuitDecision(confirmed: boolean) {
+    if (!this.quitRequestPending) return;
+
+    this.quitRequestPending = false;
+    if (confirmed) {
+      this.closeRequestPending = false;
+      this.allowWindowClose = true;
+      this.allowQuit = true;
+      app.quit();
+    }
   }
 
   queueFeedback(feedback: FeedbackMessage) {

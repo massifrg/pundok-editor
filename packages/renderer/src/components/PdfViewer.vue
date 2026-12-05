@@ -327,13 +327,30 @@ export default {
     this.div = container || undefined
     window.addEventListener('keydown', this.lensKeyDown)
     window.addEventListener('keyup', this.lensKeyUp)
+    window.addEventListener('keydown', this.pageKeyDown)
     void this.loadRenderingJobs()
   },
   beforeUnmount() {
     window.removeEventListener('keydown', this.lensKeyDown)
     window.removeEventListener('keyup', this.lensKeyUp)
+    window.removeEventListener('keydown', this.pageKeyDown)
   },
   methods: {
+    pageKeyDown(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey ||
+        (e.target instanceof HTMLElement &&
+          (e.target.isContentEditable ||
+            ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName))))
+        return
+      const step = this.twoPageSpread ? 2 : 1
+      if (e.key === 'PageUp') {
+        e.preventDefault()
+        this.setPage(this.page - step)
+      } else if (e.key === 'PageDown') {
+        e.preventDefault()
+        this.setPage(this.page + step)
+      }
+    },
     lensKeyDown(e: KeyboardEvent) {
       if (e.key !== 'Control' || this.lensCtrlDown) return
       this.lensCtrlDown = true

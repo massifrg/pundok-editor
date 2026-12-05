@@ -24,12 +24,18 @@ export default /** @type import('electron-builder').Configuration */
   extraMetadata: {
     version: process.env.VITE_APP_VERSION,
   },
+  publish: {
+    provider: 'github',
+    owner: 'massifrg',
+    repo: 'pundok-editor',
+    releaseType: 'release',
+  },
   mac: {
     category: 'public.app-category.productivity',
-    target: 'dmg',
+    target: ['dmg', 'zip'],
   },
   win: {
-    target: 'portable',
+    target: ['nsis', 'portable'],
     artifactName: 'PundokEditor ${version}.${ext}',
   },
   deb: {

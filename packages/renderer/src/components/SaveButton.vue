@@ -1,6 +1,16 @@
 <script setup lang="ts">
-import { setupQuasarIcons } from './helpers';
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { localizedShortcut, setupQuasarIcons } from './helpers';
+import { SK } from '../common';
 setupQuasarIcons()
+const { t, te } = useI18n();
+const saveTooltip = computed(
+  () => `${t('save')} – [${localizedShortcut(SK.SAVE, t, te)}]`,
+);
+const saveAsTooltip = computed(
+  () => `${t('saveAs')} – [${localizedShortcut(SK.SAVE_AS, t, te)}]`,
+);
 </script>
 
 <script lang="ts">
@@ -70,11 +80,12 @@ export default {
 <template>
   <q-btn-group class="toolbar-button">
     <ToolbarButton v-if="!isCompact" class="q-px-xs" size="sm" icon="document_save" :title="$t('save')"
-      text-color="textColor" :disabled="disabled" @click="save">
+      :shortcut="SK.SAVE" text-color="textColor" :disabled="disabled" @click="save">
     </ToolbarButton>
     <ToolbarButton v-if="!isCompact" class="q-px-xs" size="sm" icon="document_save_as" :title="$t('saveAs')"
-      :text-color="textColor" :disabled="disabled" @click="saveAs" />
-    <q-btn-dropdown class="toolbar-button" :title="dropDownTitle()" split dense dropdown-icon="menu_down"
+      :shortcut="SK.SAVE_AS" :text-color="textColor" :disabled="disabled" @click="saveAs" />
+    <q-btn-dropdown class="toolbar-button" :title="isCompact ? saveTooltip : dropDownTitle()" split dense
+      dropdown-icon="menu_down"
       :disable="disabled" @click="dropDownClick()" elevation="3" size="xs" color="grey-5" auto-close>
       <template v-slot:label>
         <div :class="`row, items-center no-wrap text-${textColor}`">
@@ -82,13 +93,13 @@ export default {
         </div>
       </template>
       <q-list dense>
-        <q-item v-if="isCompact" key="save" clickable @click="save()">
+        <q-item v-if="isCompact" key="save" :title="saveTooltip" clickable @click="save()">
           <q-item-section avatar>
             <q-icon name="document_save" :text-color="textColor" />
           </q-item-section>
           <q-item-section>{{ $t('save') }}</q-item-section>
         </q-item>
-        <q-item v-if="isCompact" key="saveAs" clickable @click="saveAs()">
+        <q-item v-if="isCompact" key="saveAs" :title="saveAsTooltip" clickable @click="saveAs()">
           <q-item-section avatar><q-icon name="document_save_as" :text-color="textColor" /></q-item-section>
           <q-item-section>{{ $t('saveAs') }}</q-item-section>
         </q-item>

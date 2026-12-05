@@ -10,4 +10,5 @@ export * from './quasarIcons';
 export * from './rendering';
 export * from './notify';
 export * from './showDocStateDialog';
+export * from './shortcuts';
 export * from './svg';
