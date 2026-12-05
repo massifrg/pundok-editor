@@ -5,7 +5,8 @@ from version 0.18.1 and subsequent updates.
 
 ## Toolbar and interface customization
 
-- Reorganized the menubar into semantically grouped, expandable button sets.
+- Reorganized the menubar into semantically grouped, expandable button sets,
+  that should make the editor usable also with smaller windows or resolutions.
 - Shortcut hints in button tooltips.
 - Toolbar button visibility can be customized and saved with the editor
   configuration. Use `Ctrl`-click on a button to toggle its visibility; hidden
