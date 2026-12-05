@@ -1101,6 +1101,10 @@
     "twoPageSpreadFirstPageLeft": "pagine affiancate, prima pagina a sinistra (clicca per mettere la prima pagina a destra)",
     "firstPageOnRight": "metti la prima pagina a destra"
   },
+  "menubar": {
+    "currentConfiguration": "La configurazione corrente è \"{name}\"",
+    "currentProject": "Il progetto corrente è \"{name}\", che eredita le configurazioni {configurations}"
+  },
   "projectMenu": {
     "title": "Gestisci progetto",
     "editConfiguration": "Modifica configurazione del progetto",

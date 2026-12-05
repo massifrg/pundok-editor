@@ -88,7 +88,9 @@
       <q-space />
       <ToolbarButton v-if="gui.isDevelopmentMode" icon="debug" title="debug" @click="debug" />
 
-      <q-badge v-if="gui.showConfiguration" color="accent"> <b>{{ configuration?.name || 'unknown' }}</b> </q-badge>
+      <q-badge v-if="gui.showConfiguration" color="accent" :title="configurationTooltip">
+        <b>{{ configuration?.name || 'unknown' }}</b>
+      </q-badge>
       <q-badge v-if="gui.showEditorVersion" color="positive"><i>{{ version }}</i></q-badge>
       <q-badge v-if="gui.showEditorKey" color="secondary"><b>{{ editorKey }}</b></q-badge>
 
@@ -594,6 +596,16 @@ export default {
     },
     configuration() {
       return getEditorConfiguration(this.editor);
+    },
+    configurationTooltip() {
+      return this.project
+        ? this.$t('menubar.currentProject', {
+          name: this.project.name,
+          configurations: (this.project.configurations || []).map(c => `"${c}"`).join(','),
+        })
+        : this.$t('menubar.currentConfiguration', {
+          name: this.configuration?.name || 'unknown',
+        });
     },
     documentButtonDefinitions() {
       return configuredToolbarButtonDefinitions(

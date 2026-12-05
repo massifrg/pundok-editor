@@ -1102,6 +1102,10 @@
     "twoPageSpreadFirstPageLeft": "two pages spread, first page on the left (click for first page on the right)",
     "firstPageOnRight": "put first page on the right"
   },
+  "menubar": {
+    "currentConfiguration": "The current configuration is \"{name}\"",
+    "currentProject": "The current project is \"{name}\", which inherits the {configurations} configurations"
+  },
   "projectMenu": {
     "title": "Manage project",
     "editConfiguration": "Edit project configuration",
