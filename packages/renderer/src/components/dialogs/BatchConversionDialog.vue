@@ -752,7 +752,9 @@ watch(files, (availableFiles) => {
         <q-btn
           v-if="!running"
           flat
-          :label="$t('fileDialog.buttons.cancel')"
+          :label="
+            $t(progress ? 'batchConversion.close' : 'fileDialog.buttons.cancel')
+          "
           @click="onDialogCancel"
         />
         <q-btn

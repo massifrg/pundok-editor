@@ -1115,6 +1115,7 @@
     "previousSelections": "Previous batches",
     "start": "Start batch conversion",
     "stop": "Stop",
+    "close": "Close",
     "stopped": "Batch stopped. Completed conversions have been kept.",
     "loading": "Loading...",
     "noMatchingFiles": "No files match the selected input format.",

@@ -1114,6 +1114,7 @@
     "previousSelections": "Conversioni precedenti",
     "start": "Avvia conversione in serie",
     "stop": "Interrompi",
+    "close": "Chiudi",
     "stopped": "Conversione interrotta. I file già convertiti sono stati mantenuti.",
     "loading": "Caricamento...",
     "noMatchingFiles": "Nessun file corrisponde al formato di origine selezionato.",
