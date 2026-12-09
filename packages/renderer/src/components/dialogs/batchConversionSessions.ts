@@ -4,6 +4,7 @@ import type { DocumentFormat } from '../../common';
 export interface BatchConversionPreferences {
   inputDirectory: string;
   outputDirectory: string;
+  inputFilenameRegex?: string;
   inputFormat?: string | DocumentFormat;
   outputFormat?: string | DocumentFormat;
 }

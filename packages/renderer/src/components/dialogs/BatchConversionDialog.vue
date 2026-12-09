@@ -78,6 +78,20 @@ const inputDirectory = ref(
 const outputDirectory = ref(
   previousPreferences?.outputDirectory || defaultDirectory,
 );
+const inputFilenameRegex = ref(previousPreferences?.inputFilenameRegex || '');
+const showInputFilenameRegex = ref(false);
+const parsedInputFilenameRegex = computed(() => {
+  if (!inputFilenameRegex.value)
+    return { valid: true, expression: undefined as RegExp | undefined };
+  try {
+    return {
+      valid: true,
+      expression: new RegExp(inputFilenameRegex.value),
+    };
+  } catch {
+    return { valid: false, expression: undefined };
+  }
+});
 const inputContents = ref<FolderContents>();
 const outputNames = ref<string[]>([]);
 const selectedInputNames = ref<string[]>([]);
@@ -139,11 +153,13 @@ const files = computed<BatchFile[]>(() => {
   if (!inputFormat.value) return [];
   const documents: Document[] = inputContents.value?.documents || [];
   const extensions = extensionsFor(inputFormat.value);
+  const regex = parsedInputFilenameRegex.value.expression;
   return documents
-    .filter(
-      (document) =>
-        extensions.length === 0 || extensionMatches(document.name, extensions),
-    )
+    .filter((document) => {
+      const matchesFormat =
+        extensions.length === 0 || extensionMatches(document.name, extensions);
+      return matchesFormat && (!regex || regex.test(document.name));
+    })
     .map((document) => ({
       name: document.name,
       outputName: outputFilename(document.name),
@@ -393,6 +409,7 @@ function rememberPreferences() {
   batchConversionPreferences.value = {
     inputDirectory: inputDirectory.value,
     outputDirectory: outputDirectory.value,
+    inputFilenameRegex: inputFilenameRegex.value,
     inputFormat:
       inputFormat.value || batchConversionPreferences.value?.inputFormat,
     outputFormat:
@@ -596,7 +613,48 @@ watch(files, (availableFiles) => {
             <div class="ellipsis col" :title="inputDirectory">
               {{ inputDirectory || $t('batchConversion.noDirectory') }}
             </div>
+            <q-btn
+              dense
+              flat
+              :icon="inputFilenameRegex ? 'filter_menu' : 'filter_menu_outline'"
+              :title="
+                inputFilenameRegex
+                  ? $t('batchConversion.filterWithRegex', {
+                      regex: inputFilenameRegex,
+                    })
+                  : $t('batchConversion.filterInputFiles')
+              "
+              :aria-label="$t('batchConversion.filterInputFiles')"
+              :disable="running"
+              @click="showInputFilenameRegex = !showInputFilenameRegex"
+            />
           </div>
+          <q-input
+            v-if="showInputFilenameRegex"
+            v-model="inputFilenameRegex"
+            class="q-mt-sm"
+            outlined
+            dense
+            :label="$t('batchConversion.filterInputFiles')"
+            :disable="running"
+            :input-class="
+              parsedInputFilenameRegex.valid ? undefined : 'text-negative'
+            "
+          >
+            <template #append>
+              <q-btn
+                v-if="inputFilenameRegex"
+                dense
+                flat
+                round
+                icon="close"
+                :title="$t('batchConversion.clearFilenameFilter')"
+                :aria-label="$t('batchConversion.clearFilenameFilter')"
+                :disable="running"
+                @click.stop="inputFilenameRegex = ''"
+              />
+            </template>
+          </q-input>
           <div class="row items-center q-gutter-sm q-mt-sm">
             <q-btn-dropdown
               class="self-start"
