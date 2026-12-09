@@ -1,14 +1,18 @@
 import { ref } from 'vue';
 import type { DocumentFormat } from '../../common';
 
-export interface BatchConversionSession {
+export interface BatchConversionPreferences {
   inputDirectory: string;
   outputDirectory: string;
-  inputFormat: DocumentFormat;
-  outputFormat: DocumentFormat;
+  inputFormat?: string | DocumentFormat;
+  outputFormat?: string | DocumentFormat;
+}
+
+export interface BatchConversionSession extends BatchConversionPreferences {
   selectedInputNames: string[];
   overwriteNames: string[];
   label: string;
 }
 
 export const batchConversionSessions = ref<BatchConversionSession[]>([]);
+export const batchConversionPreferences = ref<BatchConversionPreferences>();

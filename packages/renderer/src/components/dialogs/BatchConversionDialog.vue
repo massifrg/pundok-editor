@@ -16,11 +16,14 @@ import {
   documentFormatFromInputConverter,
   documentFormatFromOutputConverter,
   documentFormatFromPandocFormatDescription,
+  documentFormatWithName,
   documentFormatIcon,
   getPandocFormatDescriptions,
   joinDocumentPath,
+  normalizeDocumentPath,
 } from '../../common';
 import {
+  batchConversionPreferences,
   batchConversionSessions,
   type BatchConversionSession,
 } from './batchConversionSessions';
@@ -61,17 +64,19 @@ interface ConversionProgress {
 
 const configuration = computed(() => getEditorConfiguration(props.editor));
 const project = computed(() => getEditorProject(props.editor));
+const previousPreferences = batchConversionPreferences.value;
 const inputFormats = ref<DocumentFormat[]>([]);
 const outputFormats = ref<DocumentFormat[]>([]);
 const inputFormat = ref<DocumentFormat>();
 const outputFormat = ref<DocumentFormat>();
 const showAllInputFormats = ref(false);
 const showAllOutputFormats = ref(false);
+const defaultDirectory = getEditorDocState(props.editor)?.workingFolder || '';
 const inputDirectory = ref(
-  getEditorDocState(props.editor)?.workingFolder || '',
+  previousPreferences?.inputDirectory || defaultDirectory,
 );
 const outputDirectory = ref(
-  getEditorDocState(props.editor)?.workingFolder || '',
+  previousPreferences?.outputDirectory || defaultDirectory,
 );
 const inputContents = ref<FolderContents>();
 const outputNames = ref<string[]>([]);
@@ -124,6 +129,12 @@ function outputFilename(filename: string): string {
   return `${stem}.${outputExtension.replace(/^\./, '')}`;
 }
 
+function isSameInputOutputFile(file: BatchFile): boolean {
+  const inputPath = joinDocumentPath(inputDirectory.value, file.name);
+  const outputPath = joinDocumentPath(outputDirectory.value, file.outputName);
+  return normalizeDocumentPath(inputPath) === normalizeDocumentPath(outputPath);
+}
+
 const files = computed<BatchFile[]>(() => {
   if (!inputFormat.value) return [];
   const documents: Document[] = inputContents.value?.documents || [];
@@ -147,8 +158,9 @@ const selectedFiles = computed(() =>
 const conversionFiles = computed(() =>
   selectedFiles.value.filter(
     (file) =>
-      !existingOutputNames.value.has(file.outputName) ||
-      overwriteNames.value.includes(file.outputName),
+      !isSameInputOutputFile(file) &&
+      (!existingOutputNames.value.has(file.outputName) ||
+        overwriteNames.value.includes(file.outputName)),
   ),
 );
 const canStart = computed(
@@ -187,6 +199,39 @@ function formatExtensions(format?: DocumentFormat): string {
   return extensionsFor(format)
     .map((extension) => `*.${extension}`)
     .join(', ');
+}
+
+function matchingFormat(
+  preferred: string | DocumentFormat | undefined,
+  direction: 'input' | 'output',
+  formats: DocumentFormat[],
+): DocumentFormat | undefined {
+  if (!preferred) return undefined;
+  const resolved =
+    typeof preferred === 'string'
+      ? documentFormatWithName(preferred, direction, configuration.value)
+      : preferred;
+  if (!resolved) return undefined;
+  return formats.find(
+    (format) =>
+      format.ftype === resolved.ftype &&
+      format.name === resolved.name &&
+      (typeof preferred === 'string' || format.source === resolved.source),
+  );
+}
+
+function overwriteTooltip(file: BatchFile): string | undefined {
+  if (isSameInputOutputFile(file))
+    return t('batchConversion.sameInputOutputFile');
+  if (!existingOutputNames.value.has(file.outputName))
+    return t('batchConversion.conversionOf', {
+      outputFile: file.outputName,
+      inputFile: file.name,
+    });
+  const key = overwriteNames.value.includes(file.outputName)
+    ? 'batchConversion.willBeOverwritten'
+    : 'batchConversion.wouldBeOverwritten';
+  return t(key, { filename: file.outputName });
 }
 
 function isMainFormat(format: DocumentFormat): boolean {
@@ -237,6 +282,7 @@ function selectAllInputs() {
 
 function overwriteAllExisting() {
   const existing = selectedFiles.value
+    .filter((file) => !isSameInputOutputFile(file))
     .map((file) => file.outputName)
     .filter((name) => existingOutputNames.value.has(name));
   const allOverwritten = existing.every((name) =>
@@ -343,11 +389,35 @@ function rememberSession() {
   batchConversionSessions.value.unshift(session);
 }
 
+function rememberPreferences() {
+  batchConversionPreferences.value = {
+    inputDirectory: inputDirectory.value,
+    outputDirectory: outputDirectory.value,
+    inputFormat:
+      inputFormat.value || batchConversionPreferences.value?.inputFormat,
+    outputFormat:
+      outputFormat.value || batchConversionPreferences.value?.outputFormat,
+  };
+}
+
+function handleDialogHide() {
+  rememberPreferences();
+  onDialogHide();
+}
+
 async function recallSession(session: BatchConversionSession) {
   inputDirectory.value = session.inputDirectory;
   outputDirectory.value = session.outputDirectory;
-  inputFormat.value = session.inputFormat;
-  outputFormat.value = session.outputFormat;
+  inputFormat.value = matchingFormat(
+    session.inputFormat,
+    'input',
+    inputFormats.value,
+  );
+  outputFormat.value = matchingFormat(
+    session.outputFormat,
+    'output',
+    outputFormats.value,
+  );
   await Promise.all([loadInputDirectory(), loadOutputDirectory()]);
   selectedInputNames.value = session.selectedInputNames.filter((name) =>
     files.value.some((file) => file.name === name),
@@ -364,8 +434,12 @@ async function startBatchConversion() {
   stopRequested.value = false;
   stopped.value = false;
   failures.value = [];
-  skippedExisting.value =
-    selectedFiles.value.length - conversionFiles.value.length;
+  skippedExisting.value = selectedFiles.value.filter(
+    (file) =>
+      !isSameInputOutputFile(file) &&
+      existingOutputNames.value.has(file.outputName) &&
+      !overwriteNames.value.includes(file.outputName),
+  ).length;
   progress.value = {
     completed: 0,
     converted: 0,
@@ -467,16 +541,28 @@ onMounted(async () => {
   const defaultOutput = configuration.value?.outputConverters?.find(
     (converter) => converter.default && !converter.longRendering,
   );
-  inputFormat.value = defaultInput
-    ? documentFormatFromInputConverter(defaultInput, source)
-    : inputFormats.value.find(
-        (format) => format.name === configuration.value?.workingFormat,
-      );
-  outputFormat.value = defaultOutput
-    ? documentFormatFromOutputConverter(defaultOutput, source)
-    : outputFormats.value.find(
-        (format) => format.name === configuration.value?.copyFormat,
-      );
+  inputFormat.value =
+    matchingFormat(
+      previousPreferences?.inputFormat,
+      'input',
+      inputFormats.value,
+    ) ||
+    (defaultInput
+      ? documentFormatFromInputConverter(defaultInput, source)
+      : inputFormats.value.find(
+          (format) => format.name === configuration.value?.workingFormat,
+        ));
+  outputFormat.value =
+    matchingFormat(
+      previousPreferences?.outputFormat,
+      'output',
+      outputFormats.value,
+    ) ||
+    (defaultOutput
+      ? documentFormatFromOutputConverter(defaultOutput, source)
+      : outputFormats.value.find(
+          (format) => format.name === configuration.value?.copyFormat,
+        ));
 });
 
 watch(files, (availableFiles) => {
@@ -488,7 +574,7 @@ watch(files, (availableFiles) => {
 </script>
 
 <template>
-  <q-dialog ref="dialogRef" persistent full-width @hide="onDialogHide">
+  <q-dialog ref="dialogRef" persistent full-width @hide="handleDialogHide">
     <q-card class="batch-conversion-dialog">
       <q-card-section class="text-h6 q-pb-sm">
         {{ $t('batchConversion.title') }}
@@ -651,8 +737,10 @@ watch(files, (availableFiles) => {
               :label="$t('batchConversion.overwriteAll')"
               :disable="
                 running ||
-                !selectedFiles.some((file) =>
-                  existingOutputNames.has(file.outputName),
+                !selectedFiles.some(
+                  (file) =>
+                    !isSameInputOutputFile(file) &&
+                    existingOutputNames.has(file.outputName),
                 )
               "
               @click="overwriteAllExisting"
@@ -663,15 +751,24 @@ watch(files, (availableFiles) => {
               <q-item
                 v-for="file in selectedFiles"
                 :key="`${file.name}:${file.outputName}`"
+                :title="overwriteTooltip(file)"
               >
                 <q-item-section side>
                   <q-checkbox
-                    v-if="existingOutputNames.has(file.outputName)"
+                    v-if="
+                      existingOutputNames.has(file.outputName) &&
+                      !isSameInputOutputFile(file)
+                    "
                     :model-value="overwriteNames.includes(file.outputName)"
                     :disable="running"
                     @update:model-value="
                       toggleOverwrite(file.outputName, !!$event)
                     "
+                  />
+                  <q-icon
+                    v-else-if="isSameInputOutputFile(file)"
+                    name="cancel"
+                    color="negative"
                   />
                 </q-item-section>
                 <q-item-section
