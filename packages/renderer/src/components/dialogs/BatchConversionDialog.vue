@@ -869,7 +869,8 @@ watch(files, (availableFiles) => {
           }}</span>
         </div>
         <q-linear-progress
-          :value="progress.total ? progress.completed / progress.total : 1"
+          :max="progress.total"
+          :value="progress.completed"
           color="primary"
         />
         <q-banner
