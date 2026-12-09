@@ -36,7 +36,8 @@ export async function openDocument(
     ...context,
     path,
   });
-  await updateBookmarks(directories, bookmarksForDocument(doc));
+  if (!context.skipBookmarks)
+    await updateBookmarks(directories, bookmarksForDocument(doc));
   return doc;
 }
 

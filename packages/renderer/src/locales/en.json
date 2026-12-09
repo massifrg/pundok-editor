@@ -1102,6 +1102,30 @@
     "twoPageSpreadFirstPageLeft": "two pages spread, first page on the left (click for first page on the right)",
     "firstPageOnRight": "put first page on the right"
   },
+  "batchConversion": {
+    "title": "Batch conversion",
+    "chooseFormat": "Choose format",
+    "chooseInputDirectory": "Choose input directory",
+    "chooseOutputDirectory": "Choose output directory",
+    "noDirectory": "Choose a directory",
+    "inputFiles": "Input files ({count})",
+    "outputFiles": "Output files",
+    "selectAll": "Select all",
+    "overwriteAll": "Overwrite all existing",
+    "previousSelections": "Previous batches",
+    "start": "Start batch conversion",
+    "stop": "Stop",
+    "stopped": "Batch stopped. Completed conversions have been kept.",
+    "loading": "Loading...",
+    "noMatchingFiles": "No files match the selected input format.",
+    "noInputFiles": "Choose an input directory and format to list output files.",
+    "noSelectedFiles": "Select input files to preview output files.",
+    "directoryError": "Can't retrieve folder contents of {path}: {error}",
+    "backendUnavailable": "The conversion backend is unavailable.",
+    "progress": "{completed}/{total} files processed; {converted} converted",
+    "skippedExisting": "{count} existing files skipped because overwrite was not selected.",
+    "failed": "{count} conversion(s) failed:"
+  },
   "menubar": {
     "currentConfiguration": "The current configuration is \"{name}\"",
     "currentProject": "The current project is \"{name}\", which inherits the {configurations} configurations"

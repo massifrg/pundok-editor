@@ -34,6 +34,7 @@
       <ExpandableButtonsSet :default-buttons="documentButtonDefinitions"
         @visible-buttons-change="recordVisibleToolbarButtons('document', $event)">
         <template #button="{ button, visible, collapse }">
+          <BatchConversionButton v-if="button.name === 'batchConversion' && visible" :editor="editor" />
           <OutputRenderersButton v-if="button.name === 'renderings' && visible && gui.renderButton"
             :key="`render-${documentMenuRefreshKey}`" :editor="editor" :rendering-targets="renderingTargets"
             :icon="button.icon" @render="renderOutput" @stop-rendering="stopRendering" />
@@ -428,6 +429,7 @@ setupQuasarIcons();
 import { defineAsyncComponent } from 'vue';
 import type { Node, Mark } from '@tiptap/pm/model';
 import { MarkRange, NodeWithPos } from '@tiptap/vue-3';
+import BatchConversionButton from './BatchConversionButton.vue';
 import BreadCrumb from './BreadCrumb.vue';
 import ChooseConfigButton from './ChooseConfigButton.vue';
 import CustomWrapperMenu from './CustomWrapperMenu.vue';
@@ -498,6 +500,7 @@ const TableTools = defineAsyncComponent(() => import('./TableTools.vue'));
 
 export default {
   components: {
+    BatchConversionButton,
     BreadCrumb,
     CharsTableButton,
     ChooseConfigButton,

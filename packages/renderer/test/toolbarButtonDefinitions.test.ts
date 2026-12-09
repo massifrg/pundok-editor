@@ -7,6 +7,7 @@ import {
   fitSvgPathToIcon,
   normalizeSvgIconPath,
 } from '../src/components/helpers/svg';
+import { icons } from '../src/components/helpers/quasarIcons';
 import { localizedShortcut } from '../src/components/helpers/shortcuts';
 import svgpath from 'svgpath';
 
@@ -27,6 +28,18 @@ function pathBounds(pathData: string): [number, number, number, number] {
 }
 
 describe('configured toolbar button definitions', () => {
+  it('includes batch conversion in the document button set', () => {
+    expect(
+      DEFAULT_TOOLBAR_BUTTONS.document.find(
+        (button) => button.name === 'batchConversion',
+      ),
+    ).toMatchObject({
+      visible: true,
+      icon: 'batch_conversion',
+    });
+    expect(icons.batch_conversion).toBeTruthy();
+  });
+
   it('localizes every modifier in slash-separated shortcuts', () => {
     expect(
       localizedShortcut(
@@ -95,7 +108,9 @@ describe('configured toolbar button definitions', () => {
       'L 71.5 12.22 A 0.47 0.47 0 0 0 71.5 11.27 z ' +
       'M 64.86 16.01 A 0.47 0.47 0 0 0 64.86 16.96 L 71.5 16.96 ' +
       'A 0.47 0.47 0 1 0 71.5 16.01 z';
-    const [left, top, right, bottom] = pathBounds(normalizeSvgIconPath(path));
+    const [left, top, right, bottom] = pathBounds(
+      normalizeSvgIconPath(path),
+    );
 
     expect(left).toBeGreaterThanOrEqual(1);
     expect(top).toBeGreaterThanOrEqual(1);
@@ -122,9 +137,7 @@ describe('configured toolbar button definitions', () => {
       'L 71.5 15.38 A 0.47 0.47 0 1 0 71.5 14.43 Z ' +
       'M 64.86 16.01 A 0.47 0.47 0 0 0 64.86 16.96 ' +
       'L 71.5 16.96 A 0.47 0.47 0 1 0 71.5 16.01 Z';
-    const [left, top, right, bottom] = pathBounds(
-      normalizeSvgIconPath(path),
-    );
+    const [left, top, right, bottom] = pathBounds(normalizeSvgIconPath(path));
 
     expect(left).toBeGreaterThanOrEqual(1);
     expect(top).toBeGreaterThanOrEqual(1);

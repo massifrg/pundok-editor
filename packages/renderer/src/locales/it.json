@@ -1101,6 +1101,30 @@
     "twoPageSpreadFirstPageLeft": "pagine affiancate, prima pagina a sinistra (clicca per mettere la prima pagina a destra)",
     "firstPageOnRight": "metti la prima pagina a destra"
   },
+  "batchConversion": {
+    "title": "Conversione in serie",
+    "chooseFormat": "Scegli il formato",
+    "chooseInputDirectory": "Scegli la cartella di origine",
+    "chooseOutputDirectory": "Scegli la cartella di destinazione",
+    "noDirectory": "Scegli una cartella",
+    "inputFiles": "File di origine ({count})",
+    "outputFiles": "File di destinazione",
+    "selectAll": "Seleziona tutti",
+    "overwriteAll": "Sovrascrivi tutti quelli esistenti",
+    "previousSelections": "Conversioni precedenti",
+    "start": "Avvia conversione in serie",
+    "stop": "Interrompi",
+    "stopped": "Conversione interrotta. I file già convertiti sono stati mantenuti.",
+    "loading": "Caricamento...",
+    "noMatchingFiles": "Nessun file corrisponde al formato di origine selezionato.",
+    "noInputFiles": "Scegli una cartella e un formato di origine per elencare i file.",
+    "noSelectedFiles": "Seleziona i file di origine per visualizzare quelli di destinazione.",
+    "directoryError": "Impossibile recuperare il contenuto della cartella {path}: {error}",
+    "backendUnavailable": "Il backend di conversione non è disponibile.",
+    "progress": "{completed}/{total} file elaborati; {converted} convertiti",
+    "skippedExisting": "{count} file esistenti ignorati perché non è stata selezionata la sovrascrittura.",
+    "failed": "{count} conversioni non riuscite:"
+  },
   "menubar": {
     "currentConfiguration": "La configurazione corrente è \"{name}\"",
     "currentProject": "Il progetto corrente è \"{name}\", che eredita le configurazioni {configurations}"

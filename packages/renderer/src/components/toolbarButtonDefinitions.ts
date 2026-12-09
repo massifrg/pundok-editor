@@ -48,6 +48,12 @@ export const DEFAULT_TOOLBAR_BUTTONS: Record<
       visible: true,
       icon: 'menu',
     },
+    {
+      name: 'batchConversion',
+      group: 'document',
+      visible: false,
+      icon: 'batch_conversion',
+    },
   ],
   inline: [
     {
