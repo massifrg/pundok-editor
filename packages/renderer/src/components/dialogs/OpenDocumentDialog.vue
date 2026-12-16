@@ -278,8 +278,10 @@ export default {
      */
     targetPath(): string | undefined {
       if (this.mode === 'folder')
-        return this.currentFolder && this.selectedDocument
-          ? joinDocumentPath(this.currentFolder, this.selectedDocument)
+        return this.currentFolder
+          ? this.selectedDocument
+            ? joinDocumentPath(this.currentFolder, this.selectedDocument)
+            : this.currentFolder
           : undefined
       else
         return this.currentFolder && this.filename

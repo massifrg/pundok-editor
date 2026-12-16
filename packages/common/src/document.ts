@@ -24,6 +24,8 @@ export interface DocumentContext {
   inNewEditor?: boolean;
   /** Skip startup software and project Git update checks while opening. */
   noCheck?: boolean;
+  /** Skip adding this document to recent bookmarks for background operations. */
+  skipBookmarks?: boolean;
 }
 
 /**

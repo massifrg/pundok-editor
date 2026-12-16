@@ -68,16 +68,17 @@ export async function saveDocument(
       doc,
       storeOptions,
     );
-    await updateBookmarks(directories, [
-      {
-        type: 'document',
-        id: doc.id,
-        url: documentPathToFileUrl(doc.path!),
-        configurationName: doc.project ? undefined : doc.configurationName,
-        projectName: doc.project?.name,
-        timestamp: Date.now(),
-      },
-    ]);
+    if (!storeOptions.skipBookmarks)
+      await updateBookmarks(directories, [
+        {
+          type: 'document',
+          id: doc.id,
+          url: documentPathToFileUrl(doc.path!),
+          configurationName: doc.project ? undefined : doc.configurationName,
+          projectName: doc.project?.name,
+          timestamp: Date.now(),
+        },
+      ]);
     return response;
   } catch (error) {
     if (error !== 'save cancelled')
@@ -204,7 +205,7 @@ export async function exportDocument(
       commandLine: result.commandLine,
       cwd,
     };
-    if (savedPath) {
+    if (savedPath && !storeOptions.skipBookmarks) {
       const bookmark: RenderingBookmark | DocumentBookmark =
         converter?.longRendering === true && converter.extension === 'pdf'
           ? {

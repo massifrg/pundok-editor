@@ -131,11 +131,12 @@
               v-model="values.automations"
               :inherited="inheritedAutomations"
               :removed="removedAutomations"
-              @update:removed="removedAutomations = $event"
               :editor="editor"
+              :project-path="project?.path"
               :resource-options="
                 project ? { kind: 'filter', project } : undefined
               "
+              @update:removed="removedAutomations = $event"
             />
             <AutoDelimitersEditor
               v-else-if="tab.name === 'autoDelimiters'"

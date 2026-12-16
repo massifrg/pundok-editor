@@ -71,10 +71,14 @@ export async function transformWithPandoc(
   const fromFormat = transform.fromFormat || 'json';
   const toFormat = transform.toFormat || 'json';
   console.log(JSON.stringify(transform, undefined, 2));
+  const sourceArgs = expandCommandArgs(transform.sources || ['-'], {
+    path: document.path,
+    project,
+  });
   const otherArgs = expandCommandArgs(
     pandocOptionsToCliOptions(transform.pandocOptions || []),
     {
-      path: sources && sources.length > 0 ? sources[0] : undefined,
+      path: sources && sources.length > 0 ? sourceArgs[0] : undefined,
       project,
     },
   );
@@ -86,7 +90,7 @@ export async function transformWithPandoc(
     );
 
   const context = { configurationName, project };
-  const documentPath = sources?.[0];
+  const documentPath = sourceArgs[0] === '-' ? undefined : sourceArgs[0];
   const resourceBasePaths = documentPath ? [parse(documentPath).dir] : [];
   if (isCustomInputFormat(fromFormat)) {
     const reader = findResourceFile(directories, fromFormat, {
@@ -141,7 +145,6 @@ export async function transformWithPandoc(
     args.push(...pandocFilterToCliOptions(filter, filterFile, false));
   }
 
-  const sourceArgs = expandCommandArgs(transform.sources || ['-'], { project });
   for (const source of sourceArgs) {
     if (source === '-') {
       args.push(source);

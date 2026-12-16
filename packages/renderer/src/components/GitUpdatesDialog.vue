@@ -178,6 +178,7 @@
           type="password"
           outlined
           class="q-mt-sm"
+          @keyup.enter="retryPush"
         />
       </q-card-section>
       <q-card-actions align="right">
@@ -437,7 +438,12 @@ export default {
         await this.refresh();
       } catch (error) {
         this.pushBranch = branch;
-        this.pushError = error instanceof Error ? error.message : String(error);
+        this.pushError =
+          user && password
+            ? error instanceof Error
+              ? error.message
+              : String(error)
+            : '';
         this.pushDialogVisible = true;
       } finally {
         branch.busy = false;
@@ -445,7 +451,7 @@ export default {
       }
     },
     retryPush() {
-      if (!this.pushBranch) return;
+      if (!this.pushBranch || !this.pushUser || !this.pushPassword) return;
       void this.push(this.pushBranch, this.pushUser, this.pushPassword);
     },
     cancelPush() {
