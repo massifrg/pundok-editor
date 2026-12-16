@@ -160,6 +160,87 @@
           </template>
 
           <template v-else>
+            <div class="row items-center q-gutter-sm">
+              <span class="text-body2">{{ $t('configEditor.automations.sources') }}</span>
+              <q-toggle
+                :model-value="draft.sources !== undefined"
+                :label="
+                  $t(
+                    draft.sources === undefined
+                      ? 'configEditor.automations.documentSource'
+                      : 'configEditor.automations.filesSource',
+                  )
+                "
+                color="primary"
+                @update:model-value="setSourcesMode"
+              />
+              <q-btn
+                v-if="draft.sources !== undefined"
+                dense
+                outline
+                icon="add"
+                :label="$t('configEditor.automations.addSource')"
+                @click="addSource"
+              />
+            </div>
+            <div
+              v-if="draft.sources !== undefined"
+              class="automations-editor__sources"
+            >
+              <div
+                v-for="(_, index) in draft.sources"
+                :key="index"
+                class="row items-center no-wrap q-gutter-xs"
+                @dragover.prevent
+                @drop="dropSource(index)"
+              >
+                <q-icon
+                  name="drag_handle"
+                  class="automations-editor__source-drag-handle"
+                  draggable="true"
+                  @dragstart="startDraggingSource(index, $event)"
+                />
+                <q-input
+                  v-model="draft.sources[index]"
+                  outlined
+                  dense
+                  class="col"
+                  :label="$t('configEditor.automations.sourceFile')"
+                  @keydown="handleSourceKeydown(index, $event)"
+                >
+                  <template #append>
+                    <q-btn
+                      flat
+                      round
+                      dense
+                      icon="document_open"
+                      :title="$t('configEditor.automations.chooseSourceFile')"
+                      :disable="!projectPath || !editor"
+                      @click="chooseSourceFile(index)"
+                    />
+                  </template>
+                </q-input>
+                <q-tooltip class="automations-editor__source-tooltip">
+                  <span style="font-size: 1.25rem; line-height: 1.4">
+                    <template
+                      v-for="(line, lineIndex) in sourceTooltipLines"
+                      :key="lineIndex"
+                    >
+                      <br v-if="lineIndex > 0" />
+                      {{ line }}
+                    </template>
+                  </span>
+                </q-tooltip>
+                <q-btn
+                  flat
+                  round
+                  dense
+                  icon="remove"
+                  :title="$t('configEditor.automations.removeSource')"
+                  @click="removeSource(index)"
+                />
+              </div>
+            </div>
             <PandocFiltersEditor v-model="draft.filters" :resource-options="resourceOptions" />
             <q-select v-model="draft.withResult" outlined dense emit-value map-options option-label="label"
               :label="$t('configEditor.automations.withResult')" :options="withResultOptions">
@@ -203,6 +284,8 @@ import type {
   WhatToDoWithResult,
 } from '../../common';
 import { getEditorConfiguration } from '../../schema';
+import { relativeDocumentPath } from '../../common';
+import { showOpenDocumentDialog } from '../helpers';
 import {
   type AddableMark,
   baseAddableMarks,
@@ -230,7 +313,8 @@ const props = defineProps<{
   modelValue: Automation[];
   inherited?: Automation[];
   removed?: string[];
-  editor?: object;
+  editor?: Editor;
+  projectPath?: string;
   resourceOptions?: Partial<FindResourceOptions>;
 }>();
 
@@ -283,8 +367,13 @@ const editingIndex = ref<number>();
 const editingInheritedName = ref<string>();
 const { t } = useI18n();
 const $q = useQuasar();
+const DEFAULT_PROJECT_ROOT_SOURCE = '%PROJECT_ROOT_DOC%';
+const sourceTooltipLines = computed(() =>
+  t('configEditor.automations.sourceTooltip').split('\n'),
+);
+const draggedSourceIndex = ref<number>();
 const configuration = computed(() =>
-  props.editor ? getEditorConfiguration(props.editor as Editor) : undefined,
+  props.editor ? getEditorConfiguration(props.editor) : undefined,
 );
 const availableMarks = computed<AddableMark[]>(() => {
   const marks = baseAddableMarks();
@@ -441,8 +530,15 @@ function editInheritedAutomation(automation: Automation): void {
 }
 
 function automationDraft(automation: Automation): AutomationDraft {
+  const copied = copyAutomation(automation);
+  if (
+    copied.type === 'pandoc-filter' &&
+    copied.sources !== undefined &&
+    copied.sources.length === 0
+  )
+    copied.sources = [DEFAULT_PROJECT_ROOT_SOURCE];
   return {
-    ...copyAutomation(automation),
+    ...copied,
     description: automation.description || '',
   } as AutomationDraft;
 }
@@ -453,9 +549,103 @@ function copyAutomation(automation: Automation): Automation {
     return {
       ...transform,
       filters: transform.filters.map(copyFilter),
+      ...(transform.sources && { sources: [...transform.sources] }),
     };
   }
   return { ...automation };
+}
+
+function setSourcesMode(enabled: unknown): void {
+  if (draft.value?.type !== 'pandoc-filter') return;
+  if (enabled === true)
+    draft.value.sources =
+      draft.value.sources?.length
+        ? draft.value.sources
+        : [DEFAULT_PROJECT_ROOT_SOURCE];
+  else if (enabled === false) draft.value.sources = undefined;
+}
+
+function addSource(): void {
+  if (draft.value?.type !== 'pandoc-filter') return;
+  draft.value.sources ??= [];
+  draft.value.sources.push('');
+}
+
+function removeSource(index: number): void {
+  if (draft.value?.type !== 'pandoc-filter') return;
+  draft.value.sources?.splice(index, 1);
+  if (draft.value.sources?.length === 0)
+    draft.value.sources = [DEFAULT_PROJECT_ROOT_SOURCE];
+}
+
+function moveSource(index: number, offset: number): void {
+  if (draft.value?.type !== 'pandoc-filter' || !draft.value.sources) return;
+  const targetIndex = index + offset;
+  if (targetIndex < 0 || targetIndex >= draft.value.sources.length) return;
+  const sources = [...draft.value.sources];
+  [sources[index], sources[targetIndex]] = [sources[targetIndex], sources[index]];
+  draft.value.sources = sources;
+}
+
+function handleSourceKeydown(index: number, event: KeyboardEvent): void {
+  if (!event.altKey) return;
+  if (event.key === 'ArrowUp') {
+    event.preventDefault();
+    moveSource(index, -1);
+  } else if (event.key === 'ArrowDown') {
+    event.preventDefault();
+    moveSource(index, 1);
+  }
+}
+
+function startDraggingSource(index: number, event: DragEvent): void {
+  draggedSourceIndex.value = index;
+  event.dataTransfer?.setData('text/plain', String(index));
+  if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+}
+
+function dropSource(targetIndex: number): void {
+  const sourceIndex = draggedSourceIndex.value;
+  draggedSourceIndex.value = undefined;
+  if (
+    sourceIndex === undefined ||
+    sourceIndex === targetIndex ||
+    draft.value?.type !== 'pandoc-filter' ||
+    !draft.value.sources
+  )
+    return;
+  const sources = [...draft.value.sources];
+  const [moved] = sources.splice(sourceIndex, 1);
+  sources.splice(targetIndex, 0, moved);
+  draft.value.sources = sources;
+}
+
+function chooseSourceFile(index: number): void {
+  const projectPath = props.projectPath;
+  const sourceDraft = draft.value;
+  if (
+    !props.editor ||
+    !projectPath ||
+    sourceDraft?.type !== 'pandoc-filter'
+  )
+    return;
+  showOpenDocumentDialog({
+    editor: props.editor,
+    options: {
+      prompt: t('configEditor.automations.chooseSourceFile'),
+      startFolder: projectPath,
+    },
+    callback: ({ path }) => {
+      if (
+        !path ||
+        draft.value !== sourceDraft ||
+        sourceDraft.sources === undefined ||
+        index >= sourceDraft.sources.length
+      )
+        return;
+      sourceDraft.sources[index] = relativeDocumentPath(projectPath, path);
+    },
+  });
 }
 
 function copyFilter(filter: string | PandocFilter): string | PandocFilter {
@@ -536,6 +726,7 @@ function normalizeAutomation(draft: AutomationDraft): Automation {
         ...base,
         type: draft.type,
         filters: draft.filters.map(copyFilter),
+        ...(draft.sources !== undefined && { sources: [...draft.sources] }),
         ...(draft.withResult ? { withResult: draft.withResult } : {}),
       } as PandocFilterTransform;
   }
@@ -551,6 +742,19 @@ function normalizeAutomation(draft: AutomationDraft): Automation {
 .automations-editor__search-replace,
 .automations-editor__elements-selection {
   border-color: var(--q-primary);
+}
+
+.automations-editor__sources {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.automations-editor__source-drag-handle {
+  cursor: grab;
+}
+
+.automations-editor__source-tooltip {
+  max-width: 24rem;
 }
 
 .items-spacer {

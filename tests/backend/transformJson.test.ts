@@ -45,4 +45,23 @@ describe('transformWithPandoc', () => {
       ),
     ).resolves.toContain('"blocks"');
   });
+
+  it('expands source path placeholders using the current document path', async () => {
+    await expect(
+      transformWithPandoc(
+        directories,
+        {
+          path: `${process.cwd()}/tests/fixtures/current-document.md`,
+        },
+        {
+          type: 'pandoc-filter',
+          name: 'insert-document',
+          filters: [],
+          fromFormat: 'json',
+          toFormat: 'json',
+          sources: ['%DIR%/transform-source.json'],
+        },
+      ),
+    ).resolves.toContain('"blocks"');
+  });
 });
