@@ -1,6 +1,7 @@
 <template>
   <q-btn-group v-if="transforms.length > 0" class="toolbar-button">
     <q-btn
+      v-if="!selectOnly"
       dense
       size="sm"
       color="grey-5"
@@ -21,7 +22,17 @@
       size="sm"
       color="grey-5"
       dropdown-icon="menu_down"
-      title="make a transformation of the whole document"
+      :label="
+        selectOnly
+          ? selectedTransform?.name ||
+            $t('batchConversion.chooseTransformation')
+          : undefined
+      "
+      :title="
+        selectOnly
+          ? $t('batchConversion.chooseTransformation')
+          : 'make a transformation of the whole document'
+      "
     >
       <q-list>
         <q-item
@@ -38,7 +49,7 @@
             <q-icon name="play_box_outline" />
           </q-item-section>
           <q-item-section :title="t.description">{{ t.name }}</q-item-section>
-          <q-item-section v-if="hasParameters(t)" side>
+          <q-item-section v-if="hasParameters(t) && !selectOnly" side>
             <q-btn
               dense
               flat
@@ -138,7 +149,9 @@ setupQuasarIcons();
 </script>
 
 <script lang="ts">
+import type { Editor } from '@tiptap/vue-3';
 import { mapState } from 'pinia';
+import type { PropType } from 'vue';
 import { useActions, useBackend } from '../stores';
 import { ACTION_DOCUMENT_TRANSFORM, setActionCommand } from '../actions';
 import { getPandocFilterTransforms } from '../common';
@@ -158,7 +171,18 @@ const rememberedParameterValues = new Map<string, ParameterType>();
 
 export default {
   components: { ParameterTreeEditor, TransformationDialog },
-  props: ['editor', 'transformationLog', 'transformationFailed', 'icon'],
+  props: {
+    editor: { type: Object as PropType<Editor>, required: true },
+    transformationLog: { type: Array as PropType<string[]>, default: () => [] },
+    transformationFailed: { type: Boolean, default: false },
+    icon: { type: String, default: undefined },
+    selectOnly: { type: Boolean, default: false },
+    selectedTransform: {
+      type: Object as PropType<PandocFilterTransform>,
+      default: undefined,
+    },
+  },
+  emits: ['selected', 'ready'],
   computed: {
     ...mapState(useActions, ['remoteWorkInProgress']),
     ...mapState(useBackend, ['backend']),
@@ -215,6 +239,10 @@ export default {
       }
     },
     transformWith(transform: PandocFilterTransform) {
+      if (this.selectOnly) {
+        this.$emit('selected', transform);
+        return;
+      }
       const preparedTransform = this.withRememberedParameters(transform);
       const pendingParameters = this.undefinedParameters(preparedTransform);
       if (pendingParameters.length > 0) {
@@ -224,7 +252,27 @@ export default {
         this.parameterDialogVisible = true;
         return;
       }
-      this.startTransform(preparedTransform);
+      this.selectTransform(preparedTransform);
+    },
+    prepareSelectedTransform() {
+      const transform = this.selectedTransform as
+        PandocFilterTransform | undefined;
+      if (!transform) return;
+      const preparedTransform = this.withRememberedParameters(transform);
+      const pendingParameters = this.undefinedParameters(preparedTransform);
+      if (pendingParameters.length > 0) {
+        this.pendingTransform = preparedTransform;
+        this.pendingParameters = pendingParameters;
+        this.editingParameters = false;
+        this.parameterDialogVisible = true;
+        return;
+      }
+      this.$emit('selected', preparedTransform);
+      this.$emit('ready');
+    },
+    selectTransform(transform: PandocFilterTransform) {
+      if (this.selectOnly) this.$emit('selected', transform);
+      else this.startTransform(transform);
     },
     editParameters(transform: PandocFilterTransform) {
       const preparedTransform = this.withRememberedParameters(transform);
@@ -381,7 +429,12 @@ export default {
         ),
       };
       this.cancelParameterDialog();
-      this.startTransform(updatedTransform);
+      if (this.selectOnly) {
+        this.$emit('selected', updatedTransform);
+        this.$emit('ready');
+      } else {
+        this.selectTransform(updatedTransform);
+      }
     },
     shouldAsk(parameter: PandocParameter, key: string): boolean {
       if (parameter.ask === 'always') return true;

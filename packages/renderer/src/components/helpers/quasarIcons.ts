@@ -283,6 +283,7 @@ import {
   mdiInvoiceTextPlus,
   mdiCogPlay,
   mdiMenuUp,
+  mdiFolderCog,
 } from '@mdi/js';
 
 import {
@@ -438,7 +439,7 @@ export const icons: Record<string, string> = {
   format_line_style: mdiFormatLineStyle,
   first_page: mdiPageFirst,
   folder: mdiFolder,
-  batch_conversion: mdiFolderCogOutline,
+  batch_conversion: mdiFolderCog,
   folder_alert: mdiFolderAlert,
   folder_desktop: mdiFolderTable,
   folder_documents: mdiFolderFile,
