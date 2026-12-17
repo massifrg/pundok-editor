@@ -1,7 +1,5 @@
 --- A Pandoc filter to recursively include sub-documents.
 
----@module "pandoc-types-annotations"
-
 local PANDOC_STATE              = PANDOC_STATE
 local pandoc                    = pandoc
 local pandoc_path               = pandoc.path
