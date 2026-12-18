@@ -33,6 +33,7 @@ import {
   showSaveDocumentDialog,
 } from '../helpers';
 import { findInsertionPoint } from './findInsertionPoint';
+import { transformDocumentJson } from './transformationResult';
 export { findInsertionPoint };
 
 export interface DocumentPersistenceHost {
@@ -169,7 +170,8 @@ export async function save(
         documentFormat,
         project,
         configurationName:
-          props?.configurationName || (project ? undefined : configuration?.name),
+          props?.configurationName ||
+          (project ? undefined : configuration?.name),
         resourcePath,
       },
       { isCopy },
@@ -432,11 +434,11 @@ export async function transformDocument(
         transformed.replace(/[\r\n]+$/, '') !== json
       ) {
         host.setContent(transformed, false);
-      } else {
+      } else if (whatToDo === 'insert') {
         const doc = JSON.parse(json || host.getDocAsJsonString());
         const transformedDoc = JSON.parse(transformed);
         const insertedBlocks = transformedDoc.blocks || [];
-        const insertionPoint = whatToDo === 'insert' && findInsertionPoint(doc);
+        const insertionPoint = findInsertionPoint(doc);
         if (insertionPoint) {
           let { blocks, blockIndex, spanIndex } = insertionPoint;
           const block = blocks[blockIndex];
@@ -452,15 +454,18 @@ export async function transformDocument(
           ];
           doc.blocks = blocks;
           host.setContent(JSON.stringify(doc), false);
-        } else if (whatToDo === 'insert') {
-          host.editor?.commands.removePlaceholder();
         } else {
-          doc.blocks =
-            whatToDo === 'append'
-              ? doc.blocks.concat(insertedBlocks) // append
-              : insertedBlocks.concat(doc.blocks); // prepend
-          host.setContent(JSON.stringify(doc), false);
+          host.editor?.commands.removePlaceholder();
         }
+      } else {
+        host.setContent(
+          transformDocumentJson(
+            json || host.getDocAsJsonString(),
+            transformed,
+            whatToDo,
+          ),
+          false,
+        );
       }
     } else if (whatToDo === 'insert') {
       host.editor?.commands.removePlaceholder();

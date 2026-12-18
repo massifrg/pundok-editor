@@ -10,31 +10,38 @@ import type {
   FolderContents,
   InputConverter,
   OutputConverter,
+  PandocFilterTransform,
   PandocFormatDescription,
 } from '../../common';
 import {
+  asOutputFormat,
   documentFormatFromInputConverter,
   documentFormatFromOutputConverter,
   documentFormatFromPandocFormatDescription,
   documentFormatWithName,
   documentFormatIcon,
+  getPandocFilterTransforms,
   getPandocFormatDescriptions,
   joinDocumentPath,
   normalizeDocumentPath,
 } from '../../common';
 import {
   batchConversionPreferences,
-  batchConversionSessions,
+  batchSessions,
   type BatchConversionSession,
+  type BatchSessionHistoryItem,
+  type BatchTransformationSession,
 } from './batchConversionSessions';
 import {
   getEditorConfiguration,
   getEditorDocState,
   getEditorProject,
 } from '../../schema';
+import { transformDocumentJson } from '../editor/transformationResult';
 import { useBackend } from '../../stores';
 import { showSelectFolderDialog } from '../helpers';
 import { setupQuasarIcons } from '../helpers';
+import WholeDocTransformsButton from '../WholeDocTransformsButton.vue';
 
 setupQuasarIcons();
 
@@ -62,13 +69,28 @@ interface ConversionProgress {
   total: number;
 }
 
+let nextBatchTransformationKey = -1;
+
 const configuration = computed(() => getEditorConfiguration(props.editor));
 const project = computed(() => getEditorProject(props.editor));
+const transformations = computed(() =>
+  getPandocFilterTransforms(configuration.value),
+);
 const previousPreferences = batchConversionPreferences.value;
 const inputFormats = ref<DocumentFormat[]>([]);
 const outputFormats = ref<DocumentFormat[]>([]);
 const inputFormat = ref<DocumentFormat>();
 const outputFormat = ref<DocumentFormat>();
+const selectedTransform = ref<PandocFilterTransform>();
+const transformationMode = ref(false);
+const parameterPromptRequest = ref(0);
+const sessionsForCurrentMode = computed(() =>
+  batchSessions.value.filter(
+    (session) =>
+      session.type ===
+      (transformationMode.value ? 'transformation' : 'conversion'),
+  ),
+);
 const showAllInputFormats = ref(false);
 const showAllOutputFormats = ref(false);
 const defaultDirectory = getEditorDocState(props.editor)?.workingFolder || '';
@@ -104,6 +126,8 @@ const running = ref(false);
 const stopRequested = ref(false);
 const stopped = ref(false);
 const progress = ref<ConversionProgress>();
+const transformationEditorKey = ref<number>();
+const transformationInProgress = ref(false);
 const failures = ref<string[]>([]);
 const skippedExisting = ref(0);
 
@@ -179,20 +203,31 @@ const conversionFiles = computed(() =>
         overwriteNames.value.includes(file.outputName)),
   ),
 );
+const transformationFiles = computed(() => selectedFiles.value);
+const batchFiles = computed(() =>
+  transformationMode.value ? transformationFiles.value : conversionFiles.value,
+);
+const transformationOutputFormat = computed(() =>
+  asOutputFormat(inputFormat.value, configuration.value),
+);
 const canStart = computed(
   () =>
     !!inputDirectory.value &&
-    !!outputDirectory.value &&
     !!inputFormat.value &&
-    !!outputFormat.value &&
     !!backendStore.backend &&
     inputDirectoryReady.value &&
-    outputDirectoryReady.value &&
-    conversionFiles.value.length > 0 &&
     selectedFiles.value.length > 0 &&
     !loadingInput.value &&
-    !loadingOutput.value &&
-    !running.value,
+    !running.value &&
+    (transformationMode.value
+      ? !!selectedTransform.value &&
+        !!transformationOutputFormat.value &&
+        batchFiles.value.length > 0
+      : !!outputDirectory.value &&
+        !!outputFormat.value &&
+        outputDirectoryReady.value &&
+        !loadingOutput.value &&
+        conversionFiles.value.length > 0),
 );
 
 function formatName(format?: DocumentFormat): string {
@@ -394,15 +429,31 @@ async function loadOutputDirectory() {
 function rememberSession() {
   if (!inputFormat.value || !outputFormat.value) return;
   const session: BatchConversionSession = {
+    type: 'conversion',
     inputDirectory: inputDirectory.value,
     outputDirectory: outputDirectory.value,
+    inputFilenameRegex: inputFilenameRegex.value,
     inputFormat: inputFormat.value,
     outputFormat: outputFormat.value,
     selectedInputNames: [...selectedInputNames.value],
     overwriteNames: [...overwriteNames.value],
     label: `${new Date().toLocaleString()}: ${formatName(inputFormat.value)} → ${formatName(outputFormat.value)}`,
   };
-  batchConversionSessions.value.unshift(session);
+  batchSessions.value.unshift(session);
+}
+
+function rememberTransformationSession() {
+  if (!inputFormat.value || !selectedTransform.value) return;
+  const session: BatchTransformationSession = {
+    type: 'transformation',
+    inputDirectory: inputDirectory.value,
+    inputFilenameRegex: inputFilenameRegex.value,
+    inputFormat: inputFormat.value,
+    selectedInputNames: [...selectedInputNames.value],
+    transformation: selectedTransform.value,
+    label: `${new Date().toLocaleString()}: ${formatName(inputFormat.value)} → ${selectedTransform.value.name}`,
+  };
+  batchSessions.value.unshift(session);
 }
 
 function rememberPreferences() {
@@ -422,47 +473,75 @@ function handleDialogHide() {
   onDialogHide();
 }
 
-async function recallSession(session: BatchConversionSession) {
+async function recallSession(session: BatchSessionHistoryItem) {
+  transformationMode.value = session.type === 'transformation';
   inputDirectory.value = session.inputDirectory;
-  outputDirectory.value = session.outputDirectory;
+  inputFilenameRegex.value = session.inputFilenameRegex || '';
   inputFormat.value = matchingFormat(
     session.inputFormat,
     'input',
     inputFormats.value,
   );
-  outputFormat.value = matchingFormat(
-    session.outputFormat,
-    'output',
-    outputFormats.value,
-  );
-  await Promise.all([loadInputDirectory(), loadOutputDirectory()]);
+  if (session.type === 'conversion') {
+    outputDirectory.value = session.outputDirectory;
+    outputFormat.value = matchingFormat(
+      session.outputFormat,
+      'output',
+      outputFormats.value,
+    );
+    selectedTransform.value = undefined;
+  } else {
+    selectedTransform.value = transformations.value.some(
+      (transform) => transform.name === session.transformation.name,
+    )
+      ? session.transformation
+      : undefined;
+  }
+  await Promise.all([
+    loadInputDirectory(),
+    session.type === 'conversion' ? loadOutputDirectory() : Promise.resolve(),
+  ]);
   selectedInputNames.value = session.selectedInputNames.filter((name) =>
     files.value.some((file) => file.name === name),
   );
-  overwriteNames.value = session.overwriteNames.filter((name) =>
-    existingOutputNames.value.has(name),
-  );
+  overwriteNames.value =
+    session.type === 'conversion'
+      ? session.overwriteNames.filter((name) =>
+          existingOutputNames.value.has(name),
+        )
+      : [];
 }
 
 async function startBatchConversion() {
-  if (!canStart.value || !inputFormat.value || !outputFormat.value) return;
-  rememberSession();
+  if (!canStart.value || !inputFormat.value) return;
+  if (!transformationMode.value && !outputFormat.value) return;
+  if (transformationMode.value && !selectedTransform.value) return;
+  if (transformationMode.value) rememberTransformationSession();
+  else rememberSession();
   running.value = true;
   stopRequested.value = false;
   stopped.value = false;
   failures.value = [];
-  skippedExisting.value = selectedFiles.value.filter(
-    (file) =>
-      !isSameInputOutputFile(file) &&
-      existingOutputNames.value.has(file.outputName) &&
-      !overwriteNames.value.includes(file.outputName),
-  ).length;
+  skippedExisting.value = transformationMode.value
+    ? 0
+    : selectedFiles.value.filter(
+        (file) =>
+          !isSameInputOutputFile(file) &&
+          existingOutputNames.value.has(file.outputName) &&
+          !overwriteNames.value.includes(file.outputName),
+      ).length;
+  const filesToProcess = [...batchFiles.value];
   progress.value = {
     completed: 0,
     converted: 0,
-    total: conversionFiles.value.length,
+    total: filesToProcess.length,
   };
-  for (const file of conversionFiles.value) {
+  const transform = selectedTransform.value;
+  const editorKey = transformationMode.value
+    ? nextBatchTransformationKey--
+    : undefined;
+  transformationEditorKey.value = editorKey;
+  for (const file of filesToProcess) {
     if (stopRequested.value) {
       stopped.value = true;
       break;
@@ -475,28 +554,82 @@ async function startBatchConversion() {
         project: project.value,
         skipBookmarks: true,
       });
-      const response = await getBackend().save(
-        {
-          ...document,
-          path: joinDocumentPath(outputDirectory.value, file.outputName),
-          documentFormat:
-            outputFormat.value.ftype === 'output-converter'
-              ? {
-                  ...outputFormat.value,
-                  resultFile: undefined,
-                  openResult: undefined,
-                }
-              : outputFormat.value,
-          configurationName: configuration.value?.name,
-          project: project.value || document.project,
-        },
-        {
-          skipBookmarks: true,
-        },
-      );
-      if (response.error) throw new Error(String(response.error));
+      if (transformationMode.value) {
+        if (
+          !transform ||
+          !transformationOutputFormat.value ||
+          editorKey === undefined
+        )
+          throw new Error(t('batchConversion.transformationUnavailable'));
+        if (stopRequested.value) break;
+        transformationInProgress.value = true;
+        let transformed: string;
+        try {
+          transformed = await getBackend().transformPandocJson(
+            {
+              ...document,
+              editorKey,
+              project: project.value || document.project,
+            },
+            transform,
+          );
+        } finally {
+          transformationInProgress.value = false;
+        }
+        if (stopRequested.value) break;
+        const transformResultMode =
+          transform.withResult || (transform.sources ? 'append' : 'replace');
+        const content = transformDocumentJson(
+          document.content,
+          transformed,
+          transformResultMode === 'insert' ? 'replace' : transformResultMode,
+          t('batchConversion.invalidTransformationResult'),
+        );
+        const documentFormat =
+          transformationOutputFormat.value.ftype === 'output-converter'
+            ? {
+                ...transformationOutputFormat.value,
+                resultFile: undefined,
+                openResult: undefined,
+              }
+            : transformationOutputFormat.value;
+        const response = await getBackend().save(
+          {
+            ...document,
+            content,
+            documentFormat,
+            configurationName: configuration.value?.name,
+            project: project.value || document.project,
+          },
+          { skipBookmarks: true },
+        );
+        if (response.error) throw new Error(String(response.error));
+      } else {
+        if (!outputFormat.value)
+          throw new Error(t('batchConversion.chooseFormat'));
+        const response = await getBackend().save(
+          {
+            ...document,
+            path: joinDocumentPath(outputDirectory.value, file.outputName),
+            documentFormat:
+              outputFormat.value.ftype === 'output-converter'
+                ? {
+                    ...outputFormat.value,
+                    resultFile: undefined,
+                    openResult: undefined,
+                  }
+                : outputFormat.value,
+            configurationName: configuration.value?.name,
+            project: project.value || document.project,
+          },
+          { skipBookmarks: true },
+        );
+        if (response.error) throw new Error(String(response.error));
+        outputNames.value = [
+          ...new Set([...outputNames.value, file.outputName]),
+        ];
+      }
       progress.value.converted++;
-      outputNames.value = [...new Set([...outputNames.value, file.outputName])];
     } catch (error) {
       failures.value.push(`${file.name}: ${String(error)}`);
     } finally {
@@ -505,8 +638,37 @@ async function startBatchConversion() {
   }
   if (stopRequested.value && progress.value.completed < progress.value.total)
     stopped.value = true;
+  transformationEditorKey.value = undefined;
   running.value = false;
 }
+
+function onStartClick() {
+  if (transformationMode.value) {
+    parameterPromptRequest.value++;
+  } else {
+    void startBatchConversion();
+  }
+}
+
+function stopBatch() {
+  stopRequested.value = true;
+  const editorKey = transformationEditorKey.value;
+  if (!transformationInProgress.value || editorKey === undefined) return;
+  void getBackend()
+    .stopTransformation(editorKey)
+    .catch((error) =>
+      $q.notify({
+        type: 'negative',
+        message: t('batchConversion.stopError', { error: String(error) }),
+      }),
+    );
+}
+
+watch(transformationMode, () => {
+  progress.value = undefined;
+  failures.value = [];
+  stopped.value = false;
+});
 
 onMounted(async () => {
   void loadInputDirectory();
@@ -593,8 +755,28 @@ watch(files, (availableFiles) => {
 <template>
   <q-dialog ref="dialogRef" persistent full-width @hide="handleDialogHide">
     <q-card class="batch-conversion-dialog">
-      <q-card-section class="text-h6 q-pb-sm">
-        {{ $t('batchConversion.title') }}
+      <q-card-section class="row items-center q-pb-sm">
+        <div class="text-h6">
+          {{
+            $t(
+              transformationMode
+                ? 'batchConversion.transformationTitle'
+                : 'batchConversion.title',
+            )
+          }}
+        </div>
+        <q-toggle
+          v-model="transformationMode"
+          class="q-ml-md"
+          :label="
+            $t(
+              transformationMode
+                ? 'batchConversion.transformationMode'
+                : 'batchConversion.conversionMode',
+            )
+          "
+          :disable="running"
+        />
       </q-card-section>
 
       <q-card-section
@@ -734,7 +916,7 @@ watch(files, (availableFiles) => {
         <q-separator vertical />
 
         <section class="col column batch-conversion-pane">
-          <div class="row items-center q-gutter-sm">
+          <div v-if="!transformationMode" class="row items-center q-gutter-sm">
             <q-btn
               dense
               color="primary"
@@ -747,7 +929,10 @@ watch(files, (availableFiles) => {
               {{ outputDirectory || $t('batchConversion.noDirectory') }}
             </div>
           </div>
-          <div class="row items-center q-gutter-sm q-mt-sm">
+          <div
+            v-if="!transformationMode"
+            class="row items-center q-gutter-sm q-mt-sm"
+          >
             <q-btn-dropdown
               class="self-start"
               no-caps
@@ -782,7 +967,7 @@ watch(files, (availableFiles) => {
               :label="$t('fileDialog.labels.showAllFormats')"
             />
           </div>
-          <div class="row items-center q-mt-sm">
+          <div v-if="!transformationMode" class="row items-center q-mt-sm">
             <div class="text-caption">
               {{ $t('batchConversion.outputFiles') }}
             </div>
@@ -804,7 +989,11 @@ watch(files, (availableFiles) => {
               @click="overwriteAllExisting"
             />
           </div>
-          <q-scroll-area class="col batch-conversion-file-list" :visible="true">
+          <q-scroll-area
+            v-if="!transformationMode"
+            class="col batch-conversion-file-list"
+            :visible="true"
+          >
             <q-list dense separator>
               <q-item
                 v-for="file in selectedFiles"
@@ -851,17 +1040,47 @@ watch(files, (availableFiles) => {
               </q-item>
             </q-list>
           </q-scroll-area>
+          <div v-if="transformationMode" class="column items-start">
+            <WholeDocTransformsButton
+              :editor="editor"
+              :select-only="true"
+              :parameter-prompt-request="parameterPromptRequest"
+              :selected-transform="selectedTransform"
+              @selected="selectedTransform = $event"
+              @ready="startBatchConversion"
+            />
+            <div class="text-body1 q-mt-md">
+              {{ $t('batchConversion.irreversibleWarning') }}
+            </div>
+            <div
+              v-if="inputFormat && !transformationOutputFormat"
+              class="text-negative text-caption q-mt-sm"
+            >
+              {{ $t('batchConversion.noInPlaceOutputFormat') }}
+            </div>
+            <div
+              v-if="transformations.length === 0"
+              class="text-caption q-mt-sm"
+            >
+              {{ $t('batchConversion.noTransformations') }}
+            </div>
+          </div>
         </section>
       </q-card-section>
 
       <q-card-section v-if="progress" class="q-pt-none">
         <div class="row items-center q-mb-xs">
           <span>{{
-            $t('batchConversion.progress', {
-              completed: progress.completed,
-              total: progress.total,
-              converted: progress.converted,
-            })
+            $t(
+              transformationMode
+                ? 'batchConversion.transformationProgress'
+                : 'batchConversion.progress',
+              {
+                completed: progress.completed,
+                total: progress.total,
+                converted: progress.converted,
+              },
+            )
           }}</span>
           <q-space />
           <span v-if="skippedExisting">{{
@@ -890,12 +1109,18 @@ watch(files, (availableFiles) => {
           flat
           no-caps
           auto-close
-          :label="$t('batchConversion.previousSelections')"
-          :disable="batchConversionSessions.length === 0 || running"
+          :label="
+            $t(
+              transformationMode
+                ? 'batchConversion.previousTransformations'
+                : 'batchConversion.previousConversions',
+            )
+          "
+          :disable="sessionsForCurrentMode.length === 0 || running"
         >
           <q-list>
             <q-item
-              v-for="(session, index) in batchConversionSessions"
+              v-for="(session, index) in sessionsForCurrentMode"
               :key="`${session.label}:${index}`"
               clickable
               @click="recallSession(session)"
@@ -919,14 +1144,20 @@ watch(files, (availableFiles) => {
           color="negative"
           :label="$t('batchConversion.stop')"
           :disable="stopRequested"
-          @click="stopRequested = true"
+          @click="stopBatch"
         />
         <q-btn
           color="primary"
-          :label="$t('batchConversion.start')"
+          :label="
+            $t(
+              transformationMode
+                ? 'batchConversion.startTransformation'
+                : 'batchConversion.start',
+            )
+          "
           :disable="!canStart"
           :loading="running"
-          @click="startBatchConversion"
+          @click="onStartClick"
         />
       </q-card-actions>
       <q-card-section v-if="stopped" class="q-pt-none text-warning">

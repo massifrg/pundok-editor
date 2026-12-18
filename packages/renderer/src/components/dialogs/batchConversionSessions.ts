@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import type { DocumentFormat } from '../../common';
+import type { DocumentFormat, PandocFilterTransform } from '../../common';
 
 export interface BatchConversionPreferences {
   inputDirectory: string;
@@ -9,11 +9,29 @@ export interface BatchConversionPreferences {
   outputFormat?: string | DocumentFormat;
 }
 
-export interface BatchConversionSession extends BatchConversionPreferences {
+export interface BatchSession {
+  type: 'conversion' | 'transformation';
+  inputDirectory: string;
+  inputFilenameRegex?: string;
+  inputFormat?: string | DocumentFormat;
   selectedInputNames: string[];
-  overwriteNames: string[];
   label: string;
 }
 
-export const batchConversionSessions = ref<BatchConversionSession[]>([]);
+export interface BatchConversionSession extends BatchSession {
+  type: 'conversion';
+  outputDirectory: string;
+  outputFormat?: string | DocumentFormat;
+  overwriteNames: string[];
+}
+
+export interface BatchTransformationSession extends BatchSession {
+  type: 'transformation';
+  transformation: PandocFilterTransform;
+}
+
+export type BatchSessionHistoryItem =
+  BatchConversionSession | BatchTransformationSession;
+
+export const batchSessions = ref<BatchSessionHistoryItem[]>([]);
 export const batchConversionPreferences = ref<BatchConversionPreferences>();
