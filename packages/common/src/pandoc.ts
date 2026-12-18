@@ -195,24 +195,41 @@ export const pandocCustomWriterName: (
   writer: string | PandocCustomWriter,
 ) => string = filterOrWriterName;
 
-function paramsToOptions(option: 'M' | 'V', params?: PandocParameter[]) {
+function paramsToOptions(
+  option: 'M' | 'V',
+  params?: PandocParameter[],
+  encodeStringValues = true,
+) {
   let opts: string[] = [];
   for (const parameter of params || []) {
     const { name, value } = parameter;
     if (value === undefined || (isBoolean(value) && !value)) continue;
     opts.push(`-${option}`);
     if (pandocParameterType(parameter) === 'boolean') opts.push(name);
-    else opts.push(`${name}=${JSON.stringify(value)}`);
+    else {
+      const serializedValue =
+        !encodeStringValues &&
+        typeof value === 'string' &&
+        pandocParameterType(parameter) === 'string'
+          ? value
+          : JSON.stringify(value);
+      opts.push(`${name}=${serializedValue}`);
+    }
   }
   return opts;
 }
 
+/**
+ * String values are JSON-encoded by default for shell-based callers; direct
+ * argv callers can pass them through unchanged.
+ */
 export const pandocParametersToCliOptions: (
   params: PandocParameters,
-) => string[] = (params) =>
+  encodeStringValues?: boolean,
+) => string[] = (params, encodeStringValues = true) =>
   ([] as string[])
-    .concat(paramsToOptions('M', params?.metadata))
-    .concat(paramsToOptions('V', params?.variables));
+    .concat(paramsToOptions('M', params?.metadata, encodeStringValues))
+    .concat(paramsToOptions('V', params?.variables, encodeStringValues));
 
 /**
  * Compute the pandoc command line options for a filter.
@@ -224,10 +241,14 @@ export function pandocFilterToCliOptions(
   filter: string | PandocFilter,
   filterPath?: string,
   quotePath = true,
+  encodeStringValues = true,
 ): string[] {
   const opts: string[] = isString(filter)
     ? []
-    : pandocParametersToCliOptions(migratePandocParameters(filter));
+    : pandocParametersToCliOptions(
+        migratePandocParameters(filter),
+        encodeStringValues,
+      );
   const filepath = filterPath || pandocFilterName(filter);
   const cliPath = quotePath ? JSON.stringify(filepath) : filepath;
   opts.push(

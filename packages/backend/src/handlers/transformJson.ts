@@ -129,7 +129,7 @@ export async function transformWithPandoc(
   if (project?.path) args.push(`--data-dir=${project.path}`);
 
   args.push(
-    ...pandocParametersToCliOptions(migratePandocParameters(transform)),
+    ...pandocParametersToCliOptions(migratePandocParameters(transform), false),
   );
 
   for (const filter of filters) {
@@ -142,7 +142,7 @@ export async function transformWithPandoc(
     });
     if (!filterFile)
       throw new Error(`Transformation filter "${filterName}" not found`);
-    args.push(...pandocFilterToCliOptions(filter, filterFile, false));
+    args.push(...pandocFilterToCliOptions(filter, filterFile, false, false));
   }
 
   for (const source of sourceArgs) {

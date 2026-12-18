@@ -7,6 +7,7 @@ import { PANDOC_EXTENSION_DESCRIPTIONS } from '../src/pandocExtensions';
 import {
   migratePandocParameters,
   pandocFilterToCliOptions,
+  pandocParametersToCliOptions,
 } from '../src/pandoc';
 
 const optionByLongName = (name: string) =>
@@ -66,6 +67,46 @@ describe('PANDOC_OPTIONS_SPECS', () => {
         '-V',
         'flag',
         '--filter="filter"',
+      ]);
+    });
+
+    it('passes string parameter values literally for direct argv use', () => {
+      const pagePrefix = '`\\hfill`{=context}';
+      const parameters = {
+        metadata: [
+          {
+            name: 'settings',
+            type: 'json' as const,
+            value: { enabled: true },
+          },
+        ],
+        variables: [
+          { name: 'page-prefix', value: pagePrefix },
+          { name: 'title', value: 'A title' },
+        ],
+      };
+
+      expect(pandocParametersToCliOptions(parameters, false)).toEqual([
+        '-M',
+        'settings={"enabled":true}',
+        '-V',
+        `page-prefix=${pagePrefix}`,
+        '-V',
+        'title=A title',
+      ]);
+      expect(
+        pandocFilterToCliOptions(
+          { name: 'filter', variables: parameters.variables },
+          '/tmp/filter.lua',
+          false,
+          false,
+        ),
+      ).toEqual([
+        '-V',
+        `page-prefix=${pagePrefix}`,
+        '-V',
+        'title=A title',
+        '--lua-filter=/tmp/filter.lua',
       ]);
     });
   });
