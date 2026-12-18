@@ -530,17 +530,18 @@ async function startBatchConversion() {
           existingOutputNames.value.has(file.outputName) &&
           !overwriteNames.value.includes(file.outputName),
       ).length;
+  const filesToProcess = [...batchFiles.value];
   progress.value = {
     completed: 0,
     converted: 0,
-    total: batchFiles.value.length,
+    total: filesToProcess.length,
   };
   const transform = selectedTransform.value;
   const editorKey = transformationMode.value
     ? nextBatchTransformationKey--
     : undefined;
   transformationEditorKey.value = editorKey;
-  for (const file of batchFiles.value) {
+  for (const file of filesToProcess) {
     if (stopRequested.value) {
       stopped.value = true;
       break;
