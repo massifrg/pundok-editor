@@ -48,9 +48,6 @@ setupQuasarIcons();
 defineEmits([...useDialogPluginComponent.emits]);
 const { dialogRef, onDialogHide, onDialogCancel } = useDialogPluginComponent();
 const props = defineProps<{ editor: Editor }>();
-const transformationSelector = ref<{
-  prepareSelectedTransform: () => void;
-}>();
 const { t } = useI18n();
 const $q = useQuasar();
 const backendStore = useBackend();
@@ -86,6 +83,7 @@ const inputFormat = ref<DocumentFormat>();
 const outputFormat = ref<DocumentFormat>();
 const selectedTransform = ref<PandocFilterTransform>();
 const transformationMode = ref(false);
+const parameterPromptRequest = ref(0);
 const sessionsForCurrentMode = computed(() =>
   batchSessions.value.filter(
     (session) =>
@@ -645,7 +643,7 @@ async function startBatchConversion() {
 
 function onStartClick() {
   if (transformationMode.value) {
-    transformationSelector.value?.prepareSelectedTransform();
+    parameterPromptRequest.value++;
   } else {
     void startBatchConversion();
   }
@@ -1043,9 +1041,9 @@ watch(files, (availableFiles) => {
           </q-scroll-area>
           <div v-if="transformationMode" class="column items-start">
             <WholeDocTransformsButton
-              ref="transformationSelector"
               :editor="editor"
               :select-only="true"
+              :parameter-prompt-request="parameterPromptRequest"
               :selected-transform="selectedTransform"
               @selected="selectedTransform = $event"
               @ready="startBatchConversion"

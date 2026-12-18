@@ -18,9 +18,10 @@
     </q-btn>
     <q-btn-dropdown
       ref="menu"
-      dense
-      size="sm"
-      color="grey-5"
+      :dense="!selectOnly"
+      :size="selectOnly ? 'md' : 'sm'"
+      no-caps
+      :color="selectOnly ? 'primary' : 'grey-5'"
       dropdown-icon="menu_down"
       :label="
         selectOnly
@@ -177,6 +178,7 @@ export default {
     transformationFailed: { type: Boolean, default: false },
     icon: { type: String, default: undefined },
     selectOnly: { type: Boolean, default: false },
+    parameterPromptRequest: { type: Number, default: 0 },
     selectedTransform: {
       type: Object as PropType<PandocFilterTransform>,
       default: undefined,
@@ -208,6 +210,10 @@ export default {
     };
   },
   watch: {
+    parameterPromptRequest(request: number, previous: number) {
+      if (request > previous && this.selectOnly)
+        this.prepareSelectedTransform();
+    },
     remoteWorkInProgress(active: boolean) {
       if (active || this.transformationFailed || !this.dialogVisible) return;
       this.hideDialogTimer = setTimeout(() => {
@@ -259,7 +265,7 @@ export default {
         PandocFilterTransform | undefined;
       if (!transform) return;
       const preparedTransform = this.withRememberedParameters(transform);
-      const pendingParameters = this.undefinedParameters(preparedTransform);
+      const pendingParameters = this.parameters(preparedTransform, true);
       if (pendingParameters.length > 0) {
         this.pendingTransform = preparedTransform;
         this.pendingParameters = pendingParameters;
