@@ -61,7 +61,7 @@ describe('PANDOC_OPTIONS_SPECS', () => {
         }),
       ).toEqual([
         '-M',
-        'title="A title"',
+        'title=A title',
         '-M',
         'settings={"level":2,"flags":[true,null]}',
         '-V',
@@ -70,7 +70,7 @@ describe('PANDOC_OPTIONS_SPECS', () => {
       ]);
     });
 
-    it('passes string parameter values literally for direct argv use', () => {
+    it('passes string parameter values literally and serializes object values', () => {
       const pagePrefix = '`\\hfill`{=context}';
       const parameters = {
         metadata: [
@@ -83,22 +83,24 @@ describe('PANDOC_OPTIONS_SPECS', () => {
         variables: [
           { name: 'page-prefix', value: pagePrefix },
           { name: 'title', value: 'A title' },
+          { name: 'count', value: 3 },
         ],
       };
 
-      expect(pandocParametersToCliOptions(parameters, false)).toEqual([
+      expect(pandocParametersToCliOptions(parameters)).toEqual([
         '-M',
         'settings={"enabled":true}',
         '-V',
         `page-prefix=${pagePrefix}`,
         '-V',
         'title=A title',
+        '-V',
+        'count=3',
       ]);
       expect(
         pandocFilterToCliOptions(
           { name: 'filter', variables: parameters.variables },
           '/tmp/filter.lua',
-          false,
           false,
         ),
       ).toEqual([
@@ -106,6 +108,8 @@ describe('PANDOC_OPTIONS_SPECS', () => {
         `page-prefix=${pagePrefix}`,
         '-V',
         'title=A title',
+        '-V',
+        'count=3',
         '--lua-filter=/tmp/filter.lua',
       ]);
     });
