@@ -24,9 +24,9 @@ export function normalizeDocumentPath(path: string): string {
     );
   if (/^\/[a-z]:\//i.test(normalized)) normalized = normalized.slice(1);
 
+  if (normalized === '/' || /^[A-Z]:\/$/i.test(normalized)) return normalized;
   normalized = normalized.replace(/\/+$/, '');
   if (/^[a-z]:$/i.test(normalized)) return normalized;
-  if (normalized === '/') return '/';
   if (normalized.startsWith('//'))
     return `//${normalized.replace(/^\/+/, '').replace(/\/+/g, '/').replace(/\/+$/, '')}`;
   return normalized.replace(/\/+/g, '/');
@@ -92,7 +92,8 @@ export function documentPathBaseName(path: string): string {
 
 export function documentPathDirName(path: string): string {
   const normalized = normalizeDocumentPath(path);
-  if (/^[a-z]:[\\/]?$/i.test(normalized)) return `${normalized}/`;
+  if (/^[a-z]:[\\/]?$/i.test(normalized))
+    return normalized.endsWith('/') ? normalized : `${normalized}/`;
   const separator = normalized.lastIndexOf('/');
   if (separator < 0) return '';
   if (separator === 0) return '/';
