@@ -1001,6 +1001,7 @@
     "minimize": "minimize",
     "normalSize": "normal size",
     "openInMainEditor": "open in main editor",
+    "openInNewEditor": "open in a new editor",
     "reloadStructure": "reload/refresh project structure"
   },
   "recent": {

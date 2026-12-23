@@ -40,6 +40,20 @@ describe('universal document paths', () => {
     );
   });
 
+  it('round trips filesystem roots through file URLs', () => {
+    const roots = [
+      ['/', 'file:///'],
+      ['C:/', 'file:///C:/'],
+      ['//server/share', 'file://server/share'],
+    ];
+    for (const [path, url] of roots) {
+      expect(documentPathToFileUrl(path)).toBe(url);
+      expect(documentPathFromFileUrl(url)).toBe(path);
+    }
+    expect(documentPathFromFileUrl('file://localhost/')).toBe('/');
+    expect(documentPathFromFileUrl('file://localhost/C:/')).toBe('C:/');
+  });
+
   it('normalizes legacy file URLs whose path is entirely encoded', () => {
     expect(documentPathFromFileUrl('file://%2Ftmp%2Frecent.md')).toBe(
       '/tmp/recent.md',
@@ -117,6 +131,7 @@ describe('universal document paths', () => {
   it('extracts a consistent basename and directory', () => {
     expect(documentPathBaseName('C:\\project\\draft.md')).toBe('draft.md');
     expect(documentPathDirName('C:\\project\\draft.md')).toBe('C:/project');
+    expect(documentPathDirName('C:/')).toBe('C:/');
     expect(documentPathBaseName('/Users/alice/draft.md')).toBe('draft.md');
     expect(documentPathDirName('/Users/alice/draft.md')).toBe('/Users/alice');
   });

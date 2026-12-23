@@ -32,10 +32,24 @@
                 <transition appear enter-active-class="animated fadeIn" leave-active-class="animated fadeOut">
                   <q-tree ref="tree" v-show="!isLoadingStructure" :nodes="docTree" node-key="label" dense
                     v-model:expanded="expanded" :selected="selected" :selected-color="selectedColor" default-expand-all
-                    @update:selected="updateSelected" @dblclick.stop="openInMainEditor">
+                    @update:selected="updateSelected" @dblclick.stop="openInMainEditor()">
                     <template v-slot:default-header="prop">
                       <q-icon v-if="prop.node.icon" class="q-tree__icon q-mr-sm" :name="prop.node.icon" />
-                      <div>{{ prop.node.label }}</div>
+                      <div @click.shift.stop="openInNewEditor(prop.node)">
+                        {{ prop.node.label }}
+                        <q-menu context-menu auto-close>
+                          <q-list dense>
+                            <q-item clickable :disable="!prop.node.selectable"
+                              @click="openInMainEditor(prop.node)">
+                              <q-item-section>{{ $t('projectStructureDialog.openInMainEditor') }}</q-item-section>
+                            </q-item>
+                            <q-item clickable :disable="!prop.node.selectable"
+                              @click="openInNewEditor(prop.node)">
+                              <q-item-section>{{ $t('projectStructureDialog.openInNewEditor') }}</q-item-section>
+                            </q-item>
+                          </q-list>
+                        </q-menu>
+                      </div>
                       <q-tooltip v-if="prop.node.title" class="text-body1">{{ prop.node.title }}</q-tooltip>
                     </template>
                   </q-tree>
@@ -382,14 +396,16 @@ const ProjectStructureDialog: Component = {
       if (this.selected) {
         const found = this.findTreeNode(labelNodeMatcher(this.selected));
         if (found) {
-          const project = getEditorProject(this.mainEditor);
-          return {
-            id: found.id,
-            path: found.src,
-            project,
-          };
+          return this.getOpenDocContextFromNode(found);
         }
       }
+    },
+    getOpenDocContextFromNode(node: QTreeNode & LoadedDocument): DocumentContext {
+      return {
+        id: node.id,
+        path: node.src,
+        project: getEditorProject(this.mainEditor),
+      };
     },
     updateSelected(selected?: string) {
       if (!selected || selected === this.selected) return;
@@ -418,7 +434,7 @@ const ProjectStructureDialog: Component = {
     closeDialog(force?: boolean) {
       const subEditor = this.subEditor;
       const { unsavedChanges, unsavedChangesAsCopy } =
-        getDocState(subEditor.state) || {};
+        getDocState(subEditor?.state) || {};
       const unsaved = subEditor && unsavedChanges;
       if (!force && unsaved) {
         console.log(getEditorDocState(this.subEditor.state));
@@ -430,16 +446,32 @@ const ProjectStructureDialog: Component = {
         this.$emit('close-project-structure-dialog');
       }
     },
-    openInMainEditor() {
+    openInMainEditor(node?: QTreeNode & LoadedDocument) {
       if (this.selectionTimer) {
         clearTimeout(this.selectionTimer);
         this.selectionTimer = undefined;
       }
-      const context = this.getOpenDocContextFromSelected();
+      const context = node
+        ? this.getOpenDocContextFromNode(node)
+        : this.getOpenDocContextFromSelected();
       const state: EditorState = this.mainEditor.state;
       if (context && state) {
         setActionOpenDocument(state, context);
         this.closeDialog();
+      }
+    },
+    openInNewEditor(node: QTreeNode & LoadedDocument) {
+      if (!node.selectable || (!node.id && !node.src)) return;
+      const context = {
+        ...this.getOpenDocContextFromNode(node),
+        inNewEditor: true,
+      };
+      if (window.ipc) {
+        void window.ipc.openDocument(JSON.stringify(context)).catch(console.error);
+      } else {
+        const url = new URL(window.location.href);
+        url.searchParams.set('document', JSON.stringify(context));
+        window.open(url.toString(), '_blank', 'noopener,noreferrer');
       }
     },
     pendingCloseConfirmed(pending: PendingOperation) {
