@@ -12,7 +12,7 @@
           }}</q-chip>
         <q-space v-if="!minimized" />
         <q-btn v-if="!minimized" :title="$t('projectStructureDialog.openInMainEditor')" size="sm"
-          icon="document_open_in_main_editor" :disabled="!selected" @click="openInMainEditor" />
+          icon="document_open_in_main_editor" :disabled="!selected" @click="openInMainEditor()" />
         <q-space v-if="!minimized" style="max-width: 2rem" />
         <q-btn v-if="!minimized" :title="$t('projectStructureDialog.minimize')" size="sm" icon="dialog_minimize"
           @click="setShowMode('minimized')" />
