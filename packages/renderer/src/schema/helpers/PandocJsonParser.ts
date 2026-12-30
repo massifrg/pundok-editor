@@ -1,5 +1,6 @@
 // adapted from https://github.com/ProseMirror/prosemirror-markdown/blob/master/src/from_markdown.ts
-import { Attrs, Mark, Node, NodeType, Schema } from '@tiptap/pm/model';
+import { Mark } from '@tiptap/pm/model';
+import type { Attrs, Node, NodeType, Schema } from '@tiptap/pm/model';
 import { isArray, isString } from 'lodash-es';
 import { pandocColSpecToPmColSpec } from './colSpec';
 import { listAttributesToPMAttrs } from './listAttributes';
@@ -10,18 +11,14 @@ import {
 } from './target';
 import type { PandocJson, PandocJsonDocument } from '../../pandoc';
 import { PANDOC_API_VERSION_DEFAULT, isPandocJsonInline } from '../../pandoc';
-import { pandocAlignmentToTextAlign } from './alignments';
-import {
-  isCustomStyleOnly,
-  PandocAttr,
-  pandocAttrAsPmAttrs,
-} from './pandocAttr';
+import { isCustomStyleOnly, pandocAttrAsPmAttrs } from './pandocAttr';
+import type { PandocAttr } from './pandocAttr';
+import { TABLE_CELL_DEFAULT_VERTICAL_ALIGNMENT } from './alignments';
 import {
   DEFAULT_NOTE_TYPE,
   INDEX_CLASS,
   INDEX_NAME_ATTR,
   INDEX_TERM_CLASS,
-  Index,
   MARK_NAME_DOUBLE_QUOTED,
   MARK_NAME_SINGLE_QUOTED,
   MARK_NAME_SPAN,
@@ -39,8 +36,8 @@ import {
   NODE_NAME_PARAGRAPH,
   NODE_NAME_SHORT_CAPTION,
   NOTE_TYPE_ATTRIBUTE,
-  NoteStyle,
 } from '../../common';
+import type { Index, NoteStyle } from '../../common';
 
 function maybeMerge(a: Node, b: Node): Node | undefined {
   if (a.isText && b.isText && Mark.sameSet(a.marks, b.marks))
@@ -123,7 +120,7 @@ class PandocJsonParseState {
     return Object.entries(metamap || {}).map(([mname, mvalue]) => ({
       t: 'MetaMapEntry',
       c: [mname, [mvalue]],
-    }))
+    }));
   }
 
   parseContents(primaryItems: PandocJson[], alternativeItems?: PandocJson[]) {
@@ -401,7 +398,10 @@ export interface PandocJsonParserOptions {
 }
 
 export class PandocJsonParserError extends Error {
-  constructor(message: string, readonly pandocType?: string) {
+  constructor(
+    message: string,
+    readonly pandocType?: string,
+  ) {
     super(message);
     this.name = 'PandocJsonParserError';
   }
@@ -593,10 +593,12 @@ export function getNoteAttrsOld(
 
 function getCellAttrs(
   json: PandocJson,
-  state: PandocJsonParseState,
+  _state: PandocJsonParseState,
 ): Attrs | null {
   const pattrs = getPandocAttrs(json.c[0]);
-  const verticalAlign = (pattrs.kv && pattrs.kv['vertical-align']) || 'top';
+  const verticalAlign =
+    (pattrs.kv && pattrs.kv['vertical-align']) ||
+    TABLE_CELL_DEFAULT_VERTICAL_ALIGNMENT;
   const rowspan = parseInt(json.c[2]) || 1;
   const colspan = parseInt(json.c[3]) || 1;
   // const stack = state.stack;
@@ -607,11 +609,10 @@ function getCellAttrs(
 
   return {
     ...getPandocAttrs(json.c[0]),
-    textAlign: pandocAlignmentToTextAlign(json.c[1].t),
+    alignment: json.c[1].t,
     verticalAlign,
     rowspan,
     colspan,
-    colwidth: Array(colspan).fill(0),
   };
 }
 
@@ -636,8 +637,8 @@ export const PANDOC_JSON_PARSER_RULES: Record<string, ParseSpec> = {
     block: 'metaMapEntry',
     getAttrs(json, state) {
       return {
-        text: json.c[0]
-      }
+        text: json.c[0],
+      };
     },
     parseChildren: [{ index: 1 }],
   },
@@ -765,12 +766,12 @@ export const PANDOC_JSON_PARSER_RULES: Record<string, ParseSpec> = {
     block: 'tableBody',
     attrs: {
       ...pandocAttrAsPmAttrs,
-      headRows: 0,
+      headerRows: 0,
       rowHeadColumns: 0,
     },
     getAttrs: (json) => ({
       ...getPandocAttrs(json.c[0]),
-      headRows: json.c[2].length,
+      headerRows: json.c[2].length,
       rowHeadColumns: parseInt(json.c[1]),
     }),
     parseChildren: [
@@ -859,7 +860,6 @@ export const PANDOC_JSON_PARSER_RULES: Record<string, ParseSpec> = {
         state.closeNode();
       }
     },
-    parseChildren: [{ index: 0 }]
   },
 
   Emph: { mark: 'emph' },
@@ -995,12 +995,12 @@ export const PANDOC_JSON_PARSER_RULES: Record<string, ParseSpec> = {
           state.openNode(schema.nodes[NODE_NAME_EMPTY_SPAN], attrs);
         }
         state.closeNode();
-        return
+        return;
       }
-      let noteType = attrs.kv[NOTE_TYPE_ATTRIBUTE]
+      let noteType = attrs.kv[NOTE_TYPE_ATTRIBUTE];
       if (noteType) {
-        state.currentNoteType = noteType
-        state.currentNoteAttrs = { ...attrs, noteType }
+        state.currentNoteType = noteType;
+        state.currentNoteAttrs = { ...attrs, noteType };
         parseChildren(state, spec, pandocItem);
       } else {
         const spanMarkType = schema.marks[MARK_NAME_SPAN];

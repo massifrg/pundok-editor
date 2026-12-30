@@ -7,10 +7,8 @@ import {
   TableHead,
   type PandocJson,
 } from '../../pandoc';
-import {
-  pandocAlignmentToTextAlign,
-  textAlignToPandocAlignment,
-} from './alignments';
+import type { PandocColSpec } from '@massifrg/prosemirror-tables-sections/pandoc';
+import { pandocAlignmentToTextAlign } from './alignments';
 
 /** The min frequency of an alignment in a column to set the colSpec value different from AlignDefault */
 export const COLSPEC_ALIGNMENT_FREQ_THRESHOLD = 50.0;
@@ -21,37 +19,29 @@ function pandocColWidthToWidth(colWidth: PandocJson): number {
   throw new Error(`Wrong ColWidth: ${JSON.stringify(colWidth)}`);
 }
 
-export class PmColSpec {
-  align: Alignment = 'AlignDefault';
-  colWidth: number = 0;
-  constructor(align?: Alignment, colWidth?: number) {
-    this.align = align ? align : 'AlignDefault';
-    this.colWidth = colWidth || 0;
-  }
-}
+export type PmColSpec = PandocColSpec;
 
 export function pmColSpecsToString(cs: PmColSpec[]) {
   return JSON.stringify(cs);
 }
 
 export function fillPmColSpecs(length: number): PmColSpec[] {
-  const cs: PmColSpec[] = [];
-  for (let i = 0; i < length; i++) cs.push(new PmColSpec());
-  return cs;
+  return Array.from({ length }, () => ({
+    alignment: 'AlignDefault',
+    colwidth: 0,
+  }));
 }
 
 export function pandocColSpecToPmColSpec(pColSpec: PandocJson[][]) {
-  const colSpec: PmColSpec[] = pColSpec.map((cs) => ({
-    align: cs[0].t as Alignment,
-    colWidth: pandocColWidthToWidth(cs[1]),
+  const colspecs: PmColSpec[] = pColSpec.map((cs) => ({
+    alignment: cs[0].t as Alignment,
+    colwidth: pandocColWidthToWidth(cs[1]),
   }));
-  return { colSpec: colSpec };
+  return { colspecs };
 }
 
 export function pmColSpecToPandoc(pmColSpec: PmColSpec[]): ColSpec[] {
-  return pmColSpec.map(
-    (p) => new ColSpec(textAlignToPandocAlignment(p.align), p.colWidth),
-  );
+  return pmColSpec.map((p) => new ColSpec(p.alignment, p.colwidth));
 }
 
 type AlignmentFrequency = Record<Alignment, number>;
@@ -120,24 +110,23 @@ export function colAlignmentsFromSections(
 }
 
 export function colSpecToString(colSpec: PmColSpec): string {
-  const align = colSpec.align || 'AlignDefault';
-  const colWidth =
-    colSpec.colWidth === 0 ? 'ColWidthDefault' : colSpec.colWidth;
-  return `{align: ${align}, colWidth: ${colWidth}}`;
+  const alignment = colSpec.alignment || 'AlignDefault';
+  const colwidth =
+    colSpec.colwidth === 0 ? 'ColWidthDefault' : colSpec.colwidth;
+  return `{alignment: ${alignment}, colwidth: ${colwidth}}`;
 }
 
 export function colSpecToCompactString(colSpec: PmColSpec): string {
-  const align = pandocAlignmentToTextAlign(colSpec.align) || 'def';
+  const align = pandocAlignmentToTextAlign(colSpec.alignment) || 'def';
   const colWidth =
-    colSpec.colWidth === 0 ? 'def' : Math.round(colSpec.colWidth * 100) + '%';
+    colSpec.colwidth === 0 ? 'def' : Math.round(colSpec.colwidth * 100) + '%';
   return `(${align},${colWidth})`;
 }
 
 export function pmColSpecsToPandoc(colspecs: PmColSpec[]): ColSpec[] {
   return colspecs
     ? colspecs.map(
-      (cs) =>
-        new ColSpec((cs.align || 'AlignDefault') as Alignment, cs.colWidth),
+      (cs) => new ColSpec((cs.alignment || 'AlignDefault') as Alignment, cs.colwidth),
     )
     : [];
 }
@@ -147,17 +136,17 @@ export function pmColSpecsToWidths(
   tableWidth: number,
 ): number[] {
   let freeShare = colspecs.reduce(
-    (freeshare, cs) => freeshare - cs.colWidth,
+    (freeshare, cs) => freeshare - cs.colwidth,
     1,
   );
   freeShare = freeShare <= 0 ? 0.1 : freeShare;
   const freeColumns = colspecs.reduce(
-    (freecols, cs) => (cs.colWidth > 0 ? freecols : freecols + 1),
+    (freecols, cs) => (cs.colwidth > 0 ? freecols : freecols + 1),
     0,
   );
   const freeColAutoWidth =
     freeColumns > 0 ? Math.round((freeShare * tableWidth) / freeColumns) : 0;
-  return colspecs.map(({ colWidth: w }) =>
+  return colspecs.map(({ colwidth: w }) =>
     w > 0 ? w * tableWidth : freeColAutoWidth,
   );
 }

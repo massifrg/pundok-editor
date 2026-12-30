@@ -13,18 +13,146 @@ import {
 import { nodeToPandocJsonString } from '../src/schema/helpers/PandocJsonExporter';
 import { createDocumentNodeFromJson } from '../src/schema/helpers/createDocument';
 import { schema } from '../src/schema/helpers/PandocSchema';
+import type { PandocJson, PandocJsonDocument } from '../src/pandoc';
 
 function testsuiteCopy() {
   return JSON.parse(JSON.stringify(testsuite));
 }
 
-function documentWith(...blocks: any[]) {
+function documentWith(...blocks: PandocJson[]) {
   return pandocJsonToPMNode({
     'pandoc-api-version': [1, 23],
     meta: {},
     blocks,
   });
 }
+
+function pandocText(text: string) {
+  return text
+    .split(' ')
+    .flatMap((word, index) =>
+      index === 0
+        ? [{ t: 'Str', c: word }]
+        : [{ t: 'Space' }, { t: 'Str', c: word }],
+    );
+}
+
+const tableDocument: PandocJsonDocument = {
+  'pandoc-api-version': [1, 23],
+  meta: {},
+  blocks: [
+    {
+      t: 'Table',
+      c: [
+        ['table-id', ['wide'], [['data-table', 'sample']]],
+        [
+          pandocText('Short caption'),
+          [{ t: 'Para', c: pandocText('Table caption') }],
+        ],
+        [
+          [{ t: 'AlignRight' }, { t: 'ColWidth', c: 0.3 }],
+          [{ t: 'AlignLeft' }, { t: 'ColWidthDefault' }],
+        ],
+        [
+          ['', ['head-class'], [['data-part', 'head']]],
+          [
+            [
+              ['', [], []],
+              [
+                [
+                  ['', [], []],
+                  { t: 'AlignCenter' },
+                  1,
+                  1,
+                  [{ t: 'Plain', c: pandocText('Heading A') }],
+                ],
+                [
+                  ['', [], []],
+                  { t: 'AlignRight' },
+                  1,
+                  1,
+                  [{ t: 'Plain', c: pandocText('Heading B') }],
+                ],
+              ],
+            ],
+          ],
+        ],
+        [
+          [
+            ['body-id', ['body-class'], [['data-part', 'body']]],
+            1,
+            [
+              [
+                ['', [], []],
+                [
+                  [
+                    ['', [], [['vertical-align', 'middle']]],
+                    { t: 'AlignLeft' },
+                    1,
+                    1,
+                    [{ t: 'Plain', c: pandocText('Row heading') }],
+                  ],
+                  [
+                    ['', [], []],
+                    { t: 'AlignCenter' },
+                    1,
+                    1,
+                    [{ t: 'Plain', c: pandocText('Body heading') }],
+                  ],
+                ],
+              ],
+            ],
+            [
+              [
+                ['', [], []],
+                [
+                  [
+                    ['', [], []],
+                    { t: 'AlignRight' },
+                    1,
+                    1,
+                    [{ t: 'Plain', c: pandocText('Row 1') }],
+                  ],
+                  [
+                    ['', [], []],
+                    { t: 'AlignLeft' },
+                    1,
+                    1,
+                    [{ t: 'Plain', c: pandocText('Value 1') }],
+                  ],
+                ],
+              ],
+            ],
+          ],
+        ],
+        [
+          ['', ['foot-class'], [['data-part', 'foot']]],
+          [
+            [
+              ['', [], []],
+              [
+                [
+                  ['', [], []],
+                  { t: 'AlignLeft' },
+                  1,
+                  1,
+                  [{ t: 'Plain', c: pandocText('Foot A') }],
+                ],
+                [
+                  ['', [], []],
+                  { t: 'AlignRight' },
+                  1,
+                  1,
+                  [{ t: 'Plain', c: pandocText('Foot B') }],
+                ],
+              ],
+            ],
+          ],
+        ],
+      ],
+    },
+  ],
+};
 
 describe('PandocJsonParser', () => {
   it('parses the Pandoc native testsuite fixture', () => {
@@ -34,9 +162,7 @@ describe('PandocJsonParser', () => {
     expect(doc.childCount).toBeGreaterThan(1);
     expect(doc.firstChild?.type.name).toBe('metadata');
     expect(doc.firstChild?.firstChild?.type.name).toBe('metaMapEntry');
-    expect(doc.firstChild?.firstChild?.firstChild?.type.name).toBe(
-      'metaList',
-    );
+    expect(doc.firstChild?.firstChild?.firstChild?.type.name).toBe('metaList');
     expect(doc.textContent).toContain('This is a set of tests for pandoc.');
   });
 
@@ -98,14 +224,28 @@ describe('PandocJsonParser', () => {
     expect(reparsed.toJSON()).toEqual(doc.toJSON());
   });
 
+  it('preserves native Pandoc table colspecs, sections, and cell attributes', () => {
+    const source = JSON.parse(JSON.stringify(tableDocument));
+    const doc = pandocJsonToPMNode(source);
+    const table = doc.child(1);
+
+    expect(table.attrs.colspecs).toEqual([
+      { alignment: 'AlignRight', colwidth: 0.3 },
+      { alignment: 'AlignLeft', colwidth: 0 },
+    ]);
+    expect(table.child(2).attrs.headerRows).toBe(1);
+    expect(table.child(2).attrs.rowHeadColumns).toBe(1);
+
+    const exported = JSON.parse(
+      nodeToPandocJsonString(doc, { apiVersion: [1, 23] }),
+    );
+    expect(exported).toEqual(source);
+  });
+
   it('parses paragraphs and merges adjacent text with the same marks', () => {
     const doc = documentWith({
       t: 'Para',
-      c: [
-        { t: 'Str', c: 'Hello' },
-        { t: 'Space' },
-        { t: 'Str', c: 'world' },
-      ],
+      c: [{ t: 'Str', c: 'Hello' }, { t: 'Space' }, { t: 'Str', c: 'world' }],
     });
 
     expect(doc.toJSON()).toEqual({
@@ -278,7 +418,11 @@ describe('PandocJsonParser', () => {
     const doc = documentWith(
       {
         t: 'Header',
-        c: [2, ['', ['title'], [['id', 'heading']]], [{ t: 'Str', c: 'Title' }]],
+        c: [
+          2,
+          ['', ['title'], [['id', 'heading']]],
+          [{ t: 'Str', c: 'Title' }],
+        ],
       },
       {
         t: 'BlockQuote',
@@ -592,7 +736,10 @@ describe('PandocJsonParser', () => {
         draft: { t: 'MetaBool', c: true },
         keywords: {
           t: 'MetaList',
-          c: [{ t: 'MetaString', c: 'one' }, { t: 'MetaString', c: 'two' }],
+          c: [
+            { t: 'MetaString', c: 'one' },
+            { t: 'MetaString', c: 'two' },
+          ],
         },
       },
       blocks: [{ t: 'Para', c: [{ t: 'Str', c: 'body' }] }],
@@ -688,10 +835,11 @@ describe('PandocJsonParser', () => {
   });
 
   it('rejects malformed Pandoc JSON strings', () => {
-    expect(() => new PandocJsonParser(
-      schema,
-      PANDOC_JSON_PARSER_RULES,
-    ).parse('{not valid json')).toThrow(SyntaxError);
+    expect(() =>
+      new PandocJsonParser(schema, PANDOC_JSON_PARSER_RULES).parse(
+        '{not valid json',
+      ),
+    ).toThrow(SyntaxError);
   });
 
   it('checks Pandoc document JSON without parsing a ProseMirror document', () => {

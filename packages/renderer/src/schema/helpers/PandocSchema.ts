@@ -18,7 +18,8 @@ import {
   pmPandocAttrToHtmlAttrs,
 } from './pandocAttr';
 import { DOUBLE_QUOTED_CLASS, SINGLE_QUOTED_CLASS } from './quoted';
-import { PmColSpec } from './colSpec';
+import type { PmColSpec } from './colSpec';
+import { TABLE_CELL_DEFAULT_VERTICAL_ALIGNMENT } from './alignments';
 import {
   DEFAULT_NOTE_TYPE,
   TABLE_ROLE_BODY,
@@ -28,7 +29,7 @@ import {
   TABLE_ROLE_HEAD,
   TABLE_ROLE_HEADER_CELL,
   TABLE_ROLE_ROW,
-  TABLE_ROLE_TABLE
+  TABLE_ROLE_TABLE,
 } from '../../common';
 
 /// Document schema for the data model used by Pandoc.
@@ -323,7 +324,7 @@ export const schema = new Schema({
       tableRole: TABLE_ROLE_TABLE,
       attrs: {
         ...pandocAttrAsPmAttrs,
-        colSpec: {
+        colspecs: {
           default: [] as PmColSpec[],
         },
       },
@@ -334,12 +335,21 @@ export const schema = new Schema({
     },
 
     caption: {
-      content: 'block+',
+      content: 'shortCaption? block+',
       isolating: true,
       tableRole: TABLE_ROLE_CAPTION,
       parseDOM: [{ tag: 'caption' }],
       toDOM() {
         return ['caption', { class: 'table-caption' }, 0];
+      },
+    },
+
+    shortCaption: {
+      content: 'inline*',
+      isolating: true,
+      parseDOM: [{ tag: 'div.short-caption' }],
+      toDOM() {
+        return ['div', { class: 'short-caption' }, 0];
       },
     },
 
@@ -357,7 +367,7 @@ export const schema = new Schema({
     tableBody: {
       attrs: {
         ...pandocAttrAsPmAttrs,
-        headRows: { default: 0 },
+        headerRows: { default: 0 },
         rowHeadColumns: { default: 0 },
       },
       content: 'tableRow+',
@@ -400,8 +410,11 @@ export const schema = new Schema({
         rowspan: {
           default: 1,
         },
-        colwidth: {
-          default: null,
+        verticalAlign: {
+          default: TABLE_CELL_DEFAULT_VERTICAL_ALIGNMENT,
+        },
+        alignment: {
+          default: 'AlignDefault',
         },
       },
       content: 'block+',
@@ -422,8 +435,11 @@ export const schema = new Schema({
         rowspan: {
           default: 1,
         },
-        colwidth: {
-          default: null,
+        verticalAlign: {
+          default: TABLE_CELL_DEFAULT_VERTICAL_ALIGNMENT,
+        },
+        alignment: {
+          default: 'AlignDefault',
         },
       },
       content: 'block+',
@@ -469,7 +485,7 @@ export const schema = new Schema({
 
     figureCaption: {
       name: 'figureCaption',
-      content: 'block+',
+      content: 'shortCaption? block+',
       isolating: true,
       parseDOM: [{ tag: 'div.figure-caption' }],
       toDOM() {

@@ -1,5 +1,7 @@
 // adapted from https://github.com/ueberdosis/tiptap/blob/develop/packages/extension-text-align/src/text-align.ts
 import { Extension } from '@tiptap/core'
+import { setCellAlignment } from '@massifrg/prosemirror-tables-sections/pandoc'
+import type { PandocAlignment } from '@massifrg/prosemirror-tables-sections/pandoc'
 
 export interface TextAlignOptions {
   /**
@@ -57,43 +59,29 @@ export const TextAlign = Extension.create<TextAlignOptions>({
     }
   },
 
-  addGlobalAttributes() {
-    return [
-      {
-        types: this.options.types,
-        attributes: {
-          textAlign: {
-            default: this.options.defaultAlignment,
-            parseHTML: element => {
-              const alignment = element.style.textAlign
-              return this.options.alignments.includes(alignment) ? alignment : this.options.defaultAlignment
-            },
-            renderHTML: attributes => {
-              if (!attributes.textAlign) return {}
-              return { style: `text-align: ${attributes.textAlign.replace(/^default-/, '')}` }
-            },
-          },
-        },
-      },
-    ]
-  },
-
   addCommands() {
     return {
-      setTextAlign: (alignment: string) => ({ commands }) => {
+      setTextAlign: (alignment: string) => ({ state, dispatch }) => {
         if (!this.options.alignments.includes(alignment)) {
           return false
         }
 
-        return this.options.types
-          .map(type => commands.updateAttributes(type, { textAlign: alignment }))
-          .every(response => response)
+        const alignmentMap: Record<string, PandocAlignment> = {
+          left: 'AlignLeft',
+          center: 'AlignCenter',
+          right: 'AlignRight',
+        };
+        const pandocAlignment = alignment.startsWith('default')
+          ? 'AlignDefault'
+          : alignmentMap[alignment];
+
+        return pandocAlignment
+          ? setCellAlignment(pandocAlignment)(state, dispatch)
+          : false
       },
 
-      unsetTextAlign: () => ({ commands }) => {
-        return this.options.types
-          .map(type => commands.resetAttributes(type, 'textAlign'))
-          .every(response => response)
+      unsetTextAlign: () => ({ state, dispatch }) => {
+        return setCellAlignment('AlignDefault')(state, dispatch)
       },
     }
   },

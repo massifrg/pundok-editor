@@ -20,20 +20,18 @@ export const TableHeader = Node.create<TableHeaderOptions>({
 
   addAttributes() {
     return {
+      alignment: {
+        default: 'AlignDefault',
+        parseHTML: (element) =>
+          element.getAttribute('data-alignment') || 'AlignDefault',
+        renderHTML: ({ alignment }) =>
+          alignment === 'AlignDefault' ? {} : { 'data-alignment': alignment },
+      },
       colspan: {
         default: 1,
       },
       rowspan: {
         default: 1,
-      },
-      colwidth: {
-        default: null,
-        parseHTML: element => {
-          const colwidth = element.getAttribute('colwidth')
-          const value = colwidth ? colwidth.split(',').map(width => parseInt(width, 10)) : null
-
-          return value
-        },
       },
     }
   },

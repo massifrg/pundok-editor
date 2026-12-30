@@ -57,10 +57,10 @@
           <ResetAttributeActions attribute-name="noteType" :attribute-desc="$t('attributesEditor.description.noteType')"
             @reset-attribute="resetAttribute" />
         </q-tab-panel>
-        <q-tab-panel v-if="hasAttribute('headRows')" name="headRows">
-          <IntegerEditor :editor="editor" attr-name="headRows" :start-value="attrs.headRows" :min-value="0 + 0"
+        <q-tab-panel v-if="hasAttribute('headerRows')" name="headerRows">
+          <IntegerEditor :editor="editor" attr-name="headerRows" :start-value="attrs.headerRows" :min-value="0 + 0"
             :max-value="rowsOfTableBody" @update-attribute="updateAttribute" />
-          <ResetAttributeActions attribute-name="headRows" @reset-attribute="resetAttribute" />
+          <ResetAttributeActions attribute-name="headerRows" @reset-attribute="resetAttribute" />
         </q-tab-panel>
         <q-tab-panel v-if="hasAttribute('rowHeadColumns')" name="rowHeadColumns">
           <IntegerEditor :editor="editor" attr-name="rowHeadColumns" :start-value="attrs.rowHeadColumns"

@@ -20,13 +20,21 @@ export const TableBody = Node.create<TableBodyOptions>({
 
   addAttributes() {
     return {
-      headRows: {
+      headerRows: {
         default: 0,
+        parseHTML: (element) =>
+          Number(element.getAttribute('data-header-rows') || 0),
+        renderHTML: (attrs) => ({
+          'data-header-rows': attrs.headerRows,
+        }),
       },
       rowHeadColumns: {
         default: 0,
-        // parseHTML: (e) => 0,
-        // renderHTML: (attrs) => {}
+        parseHTML: (element) =>
+          Number(element.getAttribute('data-row-head-columns') || 0),
+        renderHTML: (attrs) => ({
+          'data-row-head-columns': attrs.rowHeadColumns,
+        }),
       },
     };
   },

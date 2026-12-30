@@ -109,10 +109,9 @@ export function createPandocTable(
     (te) => !!te,
   ) as PmNode[];
 
-  const colSpec = fillPmColSpecs(colsCount);
-
+  const colspecs = fillPmColSpecs(colsCount);
   const pandocTable = schema.nodes[NODE_NAME_PANDOC_TABLE].create(
-    { colSpec },
+    { colspecs },
     tableElements,
   );
   return pandocTable;

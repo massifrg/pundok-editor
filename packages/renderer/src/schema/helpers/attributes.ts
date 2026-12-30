@@ -1,7 +1,6 @@
 import type { Attrs, Mark, Node } from '@tiptap/pm/model';
 import { cloneDeep, isArray, isString } from 'lodash-es';
 import { PmColSpec } from './colSpec';
-import { textAlignToPandocAlignment } from './alignments';
 import {
   CustomizableWithStyle,
   INDEX_NAME_ATTR,
@@ -49,11 +48,11 @@ const NODE_OR_MARK_ATTRIBUTES: Record<string, NodeOrMarkAttribute> = {
   /** used in ordered lists */
   numberDelim: { editable: true, visible: true, order: 7 },
   /** used in table bodies */
-  headRows: { editable: true, visible: true, order: 8 },
+  headerRows: { editable: true, visible: true, order: 8 },
   /** used in table bodies */
   rowHeadColumns: { editable: true, visible: true, order: 9 },
   /** used in table cells */
-  textAlign: { editable: false, visible: true, order: 10 },
+  alignment: { editable: false, visible: true, order: 10 },
   /** used in table cells */
   verticalAlign: { editable: false, visible: true, order: 11 },
   /** used in IndexRef */
@@ -79,9 +78,7 @@ const NODE_OR_MARK_ATTRIBUTES: Record<string, NodeOrMarkAttribute> = {
   /** used in CodeBlock and Code */
   language: { editable: true, visible: true, order: 19 },
   /** used in tables (it's automatic) */
-  tableWidth: { editable: false, visible: true, order: 100 },
-  /** used in tables (it's automatic) */
-  colSpec: { editable: false, visible: true, order: 101 },
+  colspecs: { editable: false, visible: true, order: 101 },
   /** used in notes */
   noteType: { editable: true, visible: true, order: 102 },
   /** used in Cite */
@@ -260,24 +257,22 @@ export function attributeToString(
         return Object.keys(value).length > 0
           ? `attributes: ${objectToString(value as object)}`
           : undefined;
-      case 'colSpec':
+      case 'colspecs':
         return isArray(value)
-          ? `colSpec: ${(value as PmColSpec[])
+          ? `colspecs: ${(value as PmColSpec[])
             .map(
               (cs) =>
-                cs.align +
+                cs.alignment +
                 ', ' +
-                (cs.colWidth === 0 ? 'ColWidthDefault' : cs.colWidth),
+                (cs.colwidth === 0 ? 'ColWidthDefault' : cs.colwidth),
             )
             .join('; ')}`
           : JSON.stringify(value);
       case 'colwidth':
         return `${attrName}: ${!value || value == 0 ? 'ColWidthDefault' : value
           }`;
-      case 'tableWidth':
+      case 'alignment':
         return `${attrName}: ${value}`;
-      case 'textAlign':
-        return `${attrName}: ${textAlignToPandocAlignment(value)}`;
       case 'start':
       case 'numberStyle':
       case 'numberDelim':

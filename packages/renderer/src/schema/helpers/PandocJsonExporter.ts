@@ -349,7 +349,7 @@ export class PandocJsonExporter {
         throw new Error(`Found a ${row.type}, only tableRow allowed here`);
       }
     });
-    let headRows = jsonBody.attrs?.headRows || 0;
+    let headRows = jsonBody.attrs?.headerRows || 0;
     const headerRows = rows?.slice(0, headRows) || [];
     const dataRows = rows?.slice(headRows) || [];
     headRows = headerRows.length;
@@ -420,13 +420,12 @@ export class PandocJsonExporter {
 
     let alignments = colAlignmentsFromSections(bodies, head, foot);
     const columnsCount = alignments.length;
-    const tableColSpec: PmColSpec[] = jsonTable.attrs?.colSpec || [];
+    const tableColSpec: PmColSpec[] = jsonTable.attrs?.colspecs || [];
     let colSpec: ColSpec[] = Array(columnsCount);
     for (let i = 0; i < columnsCount; i++) {
-      const colWidth = tableColSpec[i]?.colWidth;
       colSpec[i] = new ColSpec(
-        (tableColSpec[i]?.align || 'AlignDefault') as Alignment,
-        !colWidth ? 0 : colWidth,
+        (tableColSpec[i]?.alignment || alignments[i] || 'AlignDefault') as Alignment,
+        tableColSpec[i]?.colwidth || 0,
       );
     }
 
@@ -485,7 +484,8 @@ export class PandocJsonExporter {
 
   private nodeToCell(node: PmJsonNode): Cell {
     const attrs = node.attrs || {};
-    const align = textAlignToPandocAlignment(attrs.textAlign);
+    const align =
+      attrs.alignment ?? textAlignToPandocAlignment(attrs.textAlign);
     const attr = this.attrFrom(node);
     const verticalAlign = node.attrs?.verticalAlign;
     if (

@@ -8,26 +8,22 @@ import {
 } from '@tiptap/core';
 import { chainCommands } from '@tiptap/pm/commands';
 import {
-  AllSelection,
   Command,
   EditorState,
   NodeSelection,
   Selection,
-  Transaction,
 } from '@tiptap/pm/state';
 import {
   Fragment,
   Mark,
   Node as PmNode,
   ResolvedPos,
-  Schema,
   Slice,
 } from '@tiptap/pm/model';
 import {
   createPandocTable,
   isCellSelection,
   isTable,
-  isTableSection,
 } from '../helpers/pandocTable';
 import {
   addBodyAfter,
@@ -41,7 +37,6 @@ import {
   addTableFoot,
   addTableHead,
   CellSelection,
-  columnResizing,
   deleteCaption,
   deleteColumn,
   deleteRow,
@@ -58,19 +53,28 @@ import {
   splitCell,
   tableEditing,
   TableMap,
-  tableNodeTypes,
   TableRole,
   toggleHeader,
   toggleHeaderCell,
-  setComputedStyleColumnWidths,
 } from '@massifrg/prosemirror-tables-sections';
-import { PmColSpec, pmColSpecsToString } from '../helpers/colSpec';
-import { EditorView } from '@tiptap/pm/view';
+import {
+  fixPandocTable as fixPandocTableWithLibrary,
+  fitPandocTableWidth,
+  increaseTableBodyHeaderRows,
+  increaseTableBodyRowHeadColumns,
+  decreaseTableBodyHeaderRows,
+  decreaseTableBodyRowHeadColumns,
+  pandocColumnResizing,
+  parsePandocColSpecs,
+  setCellAlignment,
+  setColumnAlignment,
+  setRelativeColumnWidths,
+} from '@massifrg/prosemirror-tables-sections/pandoc';
+import type { PmColSpec } from '../helpers/colSpec';
+import { fillPmColSpecs } from '../helpers/colSpec';
 import { asTiptapCommand } from '../helpers';
-import { innerNodeDepth, pandocAlignmentToCellAlign } from '../helpers';
+import { innerNodeDepth } from '../helpers';
 import { Alignment } from '../../pandoc';
-import { isEqual } from 'lodash-es';
-import { updateTableAttrsPlugin } from '../helpers/updateTableAttrsPlugin';
 import {
   NODE_NAME_BREAK,
   NODE_NAME_PANDOC_TABLE,
@@ -80,10 +84,7 @@ import {
   NODE_NAME_TABLE_CELL,
   NODE_NAME_TABLE_HEADER,
   NODE_NAME_TABLE_ROW,
-  TABLE_ROLE_BODY,
   TABLE_ROLE_CELL,
-  TABLE_ROLE_FOOT,
-  TABLE_ROLE_HEAD,
   TABLE_ROLE_HEADER_CELL,
   TABLE_ROLE_TABLE,
 } from '../../common';
@@ -138,7 +139,6 @@ declare module '@tiptap/core' {
       goToNextCell: () => ReturnType;
       goToPreviousCell: () => ReturnType;
       fixPandocTable: () => ReturnType;
-      setComputedStyleColumnWidths: () => ReturnType;
       setCellContentType: (type: 'plain' | 'paragraph') => ReturnType;
       setCellSelection: (position: {
         anchorCell: number;
@@ -153,6 +153,7 @@ declare module '@tiptap/core' {
       equalizeColumnWidths: () => ReturnType;
       // secureColumnWidths: () => ReturnType;
       setColumnAlignment: (alignment: Alignment, column?: number) => ReturnType;
+      setTableCellAlignment: (alignment: Alignment) => ReturnType;
       textToTable: (sep?: string | RegExp) => ReturnType;
       tableToText: (sep?: string) => ReturnType;
     };
@@ -188,12 +189,7 @@ export type PandocTableOptions = {
   cellMinWidth: number;
   lastColumnResizable: boolean;
   allowTableNodeSelection: boolean;
-  tableWidthShare: number;
-  tableMinWidth: number;
 };
-
-export const TABLE_MIN_WIDTH = 400;
-export const TABLE_WIDTH_SHARE = 0.95;
 
 function insertPandocTableCommand(
   options: PandocTableOptions,
@@ -372,7 +368,7 @@ function decreaseColspanCommand(): Command {
             const cellAttrs = {
               colspan: attrs.colspan,
               rowspan: attrs.rowspan,
-              colwidth: attrs.colwidth,
+              colwidth: null,
             };
             tr.setNodeMarkup(pos, null, {
               ...attrs,
@@ -393,7 +389,7 @@ function decreaseColspanCommand(): Command {
         const cellAttrs = {
           colspan: attrs.colspan,
           rowspan: attrs.rowspan,
-          colwidth: attrs.colwidth,
+          colwidth: null,
         };
         dispatch(
           tr.setNodeMarkup(pos, null, {
@@ -420,7 +416,7 @@ function increaseColspanCommand(): Command {
           const cellAttrs = {
             colspan: attrs.colspan,
             rowspan: attrs.rowspan,
-            colwidth: attrs.colwidth,
+            colwidth: null,
           };
           tr.setNodeMarkup(pos, null, {
             ...attrs,
@@ -439,7 +435,7 @@ function increaseColspanCommand(): Command {
         const cellAttrs = {
           colspan: attrs.colspan,
           rowspan: attrs.rowspan,
-          colwidth: attrs.colwidth,
+          colwidth: null,
         };
         dispatch(
           tr.setNodeMarkup(pos, null, {
@@ -533,13 +529,13 @@ function increaseRowspanCommand(): Command {
 
 function mergeCellsCommand(): Command {
   return (state, dispatch, view) => {
-    return chainCommands(mergeCells, fixTableSectionCommand)(state, dispatch);
+    return chainCommands(mergeCells, fixPandocTableCommand())(state, dispatch);
   };
 }
 
 function splitCellCommand(): Command {
   return (state, dispatch, view) => {
-    return chainCommands(splitCell, fixTableSectionCommand)(state, dispatch);
+    return chainCommands(splitCell, fixPandocTableCommand())(state, dispatch);
   };
 }
 
@@ -646,287 +642,78 @@ function setCellSelectionCommand(position: {
 }
 
 function fixPandocTablesCommand(all_tables?: boolean): Command {
-  return (state, dispatch, view) => {
-    return fixPandocTablesImplementationCommand(
-      state,
-      dispatch,
-      view,
-      all_tables,
+  return (state, dispatch) => {
+    const tables: NodeWithPos[] = [];
+    if (all_tables) {
+      state.doc.descendants((node, pos) => {
+        if (isTable(node)) tables.push({ node, pos });
+        return true;
+      });
+    } else {
+      const table = singleTableNodeAtSelection(state.selection, 'table');
+      if (table) tables.push(table);
+    }
+    if (tables.length === 0) return false;
+    if (!dispatch) return true;
+
+    const tr = state.tr;
+    const bookmark = all_tables ? state.selection.getBookmark() : undefined;
+    tables.forEach(({ node, pos }) =>
+      fixPandocTableWithLibrary(state, node, pos, tr),
     );
+    if (!tr.docChanged) return true;
+    if (bookmark) tr.setSelection(bookmark.resolve(tr.doc));
+    dispatch(tr);
+    return true;
   };
 }
 
 function fixPandocTableCommand(): Command {
-  return (state, dispatch, view) => {
-    const tr = state.tr;
-
-    const { schema, selection } = state;
-    const table = singleTableNodeAtSelection(selection, 'table');
+  return (state, dispatch) => {
+    const table = singleTableNodeAtSelection(state.selection, 'table');
     if (!table) return false;
-    const { node, pos } = table;
-    if (dispatch) {
-      node.descendants((n, p) => {
-        if (isTableSection(n)) fixTableSection(schema, tr, n, pos + p + 1);
-        return false;
-      });
-      dispatch(tr);
-    }
+    const tr = fixPandocTableWithLibrary(state, table.node, table.pos);
+    if (dispatch && tr) dispatch(tr);
     return true;
-  };
-}
-
-function setComputedStyleColumnWidthsCommand(): Command {
-  return (state, dispatch, view) => {
-    return setComputedStyleColumnWidths(state, dispatch, view);
   };
 }
 
 function increaseTableBodyHeaderRowsCommand(): Command {
-  return (state, dispatch, view) => {
-    const tr = state.tr;
-
-    const body = singleTableNodeAtSelection(state.selection, 'body');
-    if (!body) return false;
-    const { node, pos } = body;
-    const attrs = node.attrs;
-    let { headRows = 0, rowHeadColumns = 0 } = attrs;
-    const maxRows = node.childCount;
-    if (headRows >= maxRows) return false;
-    if (dispatch) {
-      headRows++;
-      tr.setNodeMarkup(pos, null, { ...attrs, headRows });
-      fixTableSectionCells(state.schema, tr, pos, headRows, rowHeadColumns);
-      dispatch(tr);
-    }
-    return true;
-  };
+  return increaseTableBodyHeaderRows;
 }
 
 function decreaseTableBodyHeaderRowsCommand(): Command {
-  return (state, dispatch, view) => {
-    const tr = state.tr;
-
-    const body = singleTableNodeAtSelection(state.selection, 'body');
-    if (!body) return false;
-    const { node, pos } = body;
-    const attrs = node.attrs;
-    let { headRows = 0, rowHeadColumns = 0 } = attrs;
-    if (headRows <= 0) return false;
-    if (dispatch) {
-      headRows--;
-      tr.setNodeMarkup(pos, null, { ...attrs, headRows });
-      fixTableSectionCells(state.schema, tr, pos, headRows, rowHeadColumns);
-      dispatch(tr);
-    }
-    return true;
-  };
+  return decreaseTableBodyHeaderRows;
 }
 
 function increaseTableBodyHeaderColumnsCommand(): Command {
-  return (state, dispatch, view) => {
-    const tr = state.tr;
-
-    const body = singleTableNodeAtSelection(state.selection, 'body');
-    if (!body) return false;
-    const { node, pos } = body;
-    const attrs = node.attrs;
-    let { headRows = 0, rowHeadColumns = 0 } = attrs;
-    if (rowHeadColumns >= tableBodyColumnsCount(node)) return false;
-    if (dispatch) {
-      rowHeadColumns++;
-      tr.setNodeMarkup(pos, null, { ...attrs, rowHeadColumns });
-      fixTableSectionCells(state.schema, tr, pos, headRows, rowHeadColumns);
-      dispatch(tr);
-    }
-    return true;
-  };
+  return increaseTableBodyRowHeadColumns;
 }
 
 function decreaseTableBodyHeaderColumnsCommand(): Command {
-  return (state, dispatch, view) => {
-    const tr = state.tr;
+  return decreaseTableBodyRowHeadColumns;
+}
 
-    const body = singleTableNodeAtSelection(state.selection, 'body');
-    if (!body) return false;
-    const { node, pos } = body;
-    const attrs = node.attrs;
-    let { headRows = 0, rowHeadColumns = 0 } = attrs;
-    if (rowHeadColumns <= 0) return false;
-    if (dispatch) {
-      rowHeadColumns--;
-      tr.setNodeMarkup(pos, null, { ...attrs, rowHeadColumns });
-      fixTableSectionCells(state.schema, tr, pos, headRows, rowHeadColumns);
-      dispatch(tr);
-    }
-    return true;
+function tableToFullWidthCommand(): Command {
+  return fitPandocTableWidth;
+}
+
+function equalizeColumnWidthsCommand(): Command {
+  return (state, dispatch, view) => {
+    const table = singleTableNodeAtSelection(state.selection, 'table');
+    if (!table) return false;
+    return setRelativeColumnWidths(
+      Array(TableMap.get(table.node).width).fill(0),
+    )(state, dispatch, view);
   };
 }
 
-function tableToFullWidthCommand(options: PandocTableOptions): Command {
-  return (state, dispatch, view) => {
-    if (!isInTable(state)) return false;
-    const selection = state.selection;
-    const $from = selection.$from;
-    let node: PmNode | null = null;
-    let pos: number = -1;
-    let d;
-    for (d = $from.depth; d > 0; d--) {
-      node = $from.node(d);
-      if (node?.type.name === NODE_NAME_PANDOC_TABLE) {
-        pos = $from.start(d) - 1;
-        break;
-      }
-    }
-    if (!node || pos < 0) return false;
-    if (dispatch) {
-      let tableWidth: number | undefined = undefined;
-      if (d == 1) {
-        tableWidth = maxTableWidth(options.tableWidthShare);
-      } else {
-        const parentPos = $from.start(d) - 1;
-        const domNode = view!.domAtPos(parentPos);
-        if (domNode)
-          tableWidth = Math.round(
-            parseFloat(window.getComputedStyle(domNode.node as Element).width),
-          );
-      }
-      resizeColumnsFromColSpec(state.tr, node, pos, options.cellMinWidth, {
-        tableWidth,
-        tableWidthShare: options.tableWidthShare,
-        tableMinWidth: options.tableMinWidth,
-      });
-    }
-    return true;
-  };
+function setColumnAlignmentCommand(align: Alignment): Command {
+  return setColumnAlignment(align);
 }
 
-function equalizeColumnWidthsCommand(options: PandocTableOptions): Command {
-  return (state, dispatch, view) => {
-    const tr = state.tr;
-
-    if (!isInTable(state)) return false;
-    const selection = state.selection;
-    const $from = selection.$from;
-    let node: PmNode | null = null;
-    let pos: number = -1;
-    let d;
-    for (d = $from.depth; d > 0; d--) {
-      node = $from.node(d);
-      if (node?.type.name === NODE_NAME_PANDOC_TABLE) {
-        pos = $from.start(d) - 1;
-        break;
-      }
-    }
-    if (!node || pos < 0) return false;
-    let tableWidth: number | undefined = undefined;
-    const domNode = view!.domAtPos(pos + 1);
-    if (domNode)
-      tableWidth = Math.round(
-        parseFloat(window.getComputedStyle(domNode.node as Element).width),
-      );
-    else return false;
-    if (dispatch) {
-      const colSpec: PmColSpec[] = node.attrs.colSpec;
-      const newColSpec: PmColSpec[] = colSpec.map(({ align }) => ({
-        align,
-        colWidth: 0,
-      }));
-      tr.setNodeAttribute(pos, 'colSpec', newColSpec);
-      resizeColumnsFromColSpec(tr, node, pos, options.cellMinWidth, {
-        tableWidth,
-        relativeWidths: colSpec.map((cs) => 0),
-        tableWidthShare: options.tableWidthShare,
-        tableMinWidth: options.tableMinWidth,
-      });
-    }
-    return true;
-  };
-}
-
-function setColumnAlignmentCommand(align: Alignment, column?: number): Command {
-  return (state, dispatch, view) => {
-    const tr = state.tr;
-
-    const selection = state.selection;
-    let $pos, tableDepth;
-    let colStart: number | undefined = undefined,
-      colStop: number | undefined = undefined,
-      cellPos = undefined;
-    if (column) {
-      $pos = selection.$anchor;
-      tableDepth = innerNodeDepth(
-        $pos,
-        (node) => node.type.name === NODE_NAME_PANDOC_TABLE,
-      );
-      colStart = column;
-      colStop = column + 1;
-    } else {
-      if (selection instanceof CellSelection) {
-        $pos = selection.$anchorCell;
-        tableDepth = -2;
-      } else {
-        $pos = selection.$anchor;
-        const cellDepth = innerNodeDepth($pos, (node) => {
-          const typeName = node.type.name;
-          return (
-            typeName === NODE_NAME_TABLE_CELL ||
-            typeName === NODE_NAME_TABLE_HEADER
-          );
-        });
-        if (!cellDepth) return false;
-        cellPos = $pos.start(cellDepth) - 1;
-        tableDepth = cellDepth - 3;
-      }
-    }
-    if (!tableDepth) return false;
-    if (dispatch) {
-      const table = $pos.node(tableDepth);
-      const tableStart = $pos.start(tableDepth);
-      const map = TableMap.get(table);
-      if (!colStart || !colStop) {
-        const rect =
-          selection instanceof CellSelection
-            ? map.rectBetween(
-              $pos.pos - tableStart,
-              selection.$headCell.pos - tableStart,
-            )
-            : map.findCell(cellPos! - tableStart);
-        colStart = rect.left;
-        colStop = rect.right;
-      }
-      // console.log(`alignment=${alignment}, colStart=${colStart}, colStop=${colStop}`)
-      // set colSpec alignments
-      const colSpec: PmColSpec[] = (table.attrs.colSpec as PmColSpec[]).map(
-        (cs, c) => {
-          if (c >= colStart! && c < colStop!) {
-            return { colWidth: cs.colWidth, align };
-          } else {
-            return cs;
-          }
-        },
-      );
-      tr.setNodeAttribute(tableStart - 1, 'colSpec', colSpec);
-      // cells without a local alignment set, get the default-* alignment matching the column predefined alignment
-      const alignment = pandocAlignmentToCellAlign(align);
-      const visited: boolean[] = [];
-      const { height, width } = map;
-      let pos: number, cell;
-      for (let r = 0; r < height; r++) {
-        for (let c = colStart; c < colStop; c++) {
-          pos = map.map[r * width + c];
-          if (!visited[pos]) {
-            cell = table.nodeAt(pos);
-            const textAlign = cell!.attrs.textAlign;
-            if (!textAlign || textAlign.startsWith('default-'))
-              tr.setNodeAttribute(tableStart + pos, 'textAlign', alignment);
-            visited[pos] = true;
-          }
-        }
-      }
-      if (tr.steps.length > 0) dispatch(tr);
-    }
-    return true;
-  };
+function setTableCellAlignmentCommand(align: Alignment): Command {
+  return setCellAlignment(align);
 }
 
 function textToTableCommand(sep: string | RegExp = /\s{2,}/): Command {
@@ -1105,23 +892,20 @@ export const PandocTable = Node.create<PandocTableOptions>({
       cellMinWidth: 25,
       lastColumnResizable: true,
       allowTableNodeSelection: false,
-      tableWidthShare: TABLE_WIDTH_SHARE,
-      tableMinWidth: TABLE_MIN_WIDTH,
     };
   },
 
   addAttributes() {
     return {
-      colSpec: {
+      colspecs: {
         default: [] as PmColSpec[],
-        renderHTML: (attrs) => {
-          return {
-            colspec: pmColSpecsToString(attrs.colSpec),
-          };
+        parseHTML: (element) => {
+          const serialized = element.getAttribute('data-colspecs');
+          return serialized ? parsePandocColSpecs(serialized) : [];
         },
-      },
-      tableWidth: {
-        default: null,
+        renderHTML: ({ colspecs }) => ({
+          'data-colspecs': JSON.stringify(colspecs),
+        }),
       },
     };
   },
@@ -1182,8 +966,6 @@ export const PandocTable = Node.create<PandocTableOptions>({
       fixPandocTables: (all_tables) =>
         asTiptapCommand(fixPandocTablesCommand(all_tables)),
       fixPandocTable: () => asTiptapCommand(fixPandocTableCommand()),
-      setComputedStyleColumnWidths: () =>
-        asTiptapCommand(setComputedStyleColumnWidthsCommand()),
       increaseTableBodyHeaderRows: () =>
         asTiptapCommand(increaseTableBodyHeaderRowsCommand()),
       decreaseTableBodyHeaderRows: () =>
@@ -1192,11 +974,13 @@ export const PandocTable = Node.create<PandocTableOptions>({
         asTiptapCommand(increaseTableBodyHeaderColumnsCommand()),
       decreaseTableBodyHeaderColumns: () =>
         asTiptapCommand(decreaseTableBodyHeaderColumnsCommand()),
-      tableToFullWidth: () => asTiptapCommand(tableToFullWidthCommand(options)),
+      tableToFullWidth: () => asTiptapCommand(tableToFullWidthCommand()),
       equalizeColumnWidths: () =>
-        asTiptapCommand(equalizeColumnWidthsCommand(options)),
-      setColumnAlignment: (align, column) =>
-        asTiptapCommand(setColumnAlignmentCommand(align, column)),
+        asTiptapCommand(equalizeColumnWidthsCommand()),
+      setColumnAlignment: (align) =>
+        asTiptapCommand(setColumnAlignmentCommand(align)),
+      setTableCellAlignment: (align) =>
+        asTiptapCommand(setTableCellAlignmentCommand(align)),
       textToTable: (sep) => asTiptapCommand(textToTableCommand(sep)),
       tableToText: (sep) => asTiptapCommand(tableToTextCommand(sep)),
     };
@@ -1228,16 +1012,9 @@ export const PandocTable = Node.create<PandocTableOptions>({
     const tableEditingPlugin = tableEditing({
       allowTableNodeSelection: this.options.allowTableNodeSelection,
     });
-    const plugins = [
-      tableEditingPlugin,
-      updateTableAttrsPlugin(
-        this.options.cellMinWidth,
-        this.options.tableWidthShare,
-        this.options.tableMinWidth,
-      ),
-    ];
+    const plugins = [tableEditingPlugin];
     if (isResizable) {
-      const columnResizingPlugin = columnResizing({
+      const columnResizingPlugin = pandocColumnResizing({
         handleWidth: this.options.handleWidth,
         cellMinWidth: this.options.cellMinWidth,
         lastColumnResizable: this.options.lastColumnResizable,
@@ -1298,205 +1075,6 @@ function singleTableNodeAtSelection(
   return undefined;
 }
 
-function tableBodyColumnsCount(body: PmNode): number {
-  const firstRow = body.firstChild;
-  if (!firstRow) return 0;
-  let countColumns = 0;
-  for (let c = 0; c < firstRow.childCount; c++)
-    countColumns += firstRow.child(c).attrs.colspan || 1;
-  return countColumns;
-}
-
-function fixTableSectionCells(
-  schema: Schema,
-  tr: Transaction,
-  sectionPos: number,
-  headRows: number = 0,
-  rowHeadColumns: number = 0,
-): void {
-  const tableTypes = tableNodeTypes(schema);
-  const cell = tableTypes[TABLE_ROLE_CELL];
-  const header_cell = tableTypes[TABLE_ROLE_HEADER_CELL];
-  if (!cell || !header_cell) return;
-  const sectionStart = sectionPos + 1;
-  const $pos = tr.doc.resolve(sectionStart);
-  const sectionRole = $pos.node().type.spec.tableRole;
-  const isHeadOrFoot = sectionRole === 'head' || sectionRole === 'foot';
-  const sectionEnd = $pos.end();
-  const table = $pos.node(-1);
-  const defaultAlignments = (table.attrs.colSpec as PmColSpec[]).map((cs) =>
-    pandocAlignmentToCellAlign(cs.align),
-  );
-  const tableStart = $pos.start(-1);
-  const tableMap = TableMap.get(table);
-  const { width, height, map } = tableMap;
-  let cellPos;
-  const visited: boolean[] = [];
-  let sectionStartRow: number | undefined = undefined;
-  for (let r = 0; r < height; r++) {
-    cellPos = tableStart + map[r * width];
-    if (cellPos > sectionEnd) break;
-    if (cellPos > sectionStart) {
-      if (sectionStartRow === undefined) sectionStartRow = r;
-      for (let c = 0; c < width; c++) {
-        cellPos = map[r * width + c];
-        if (!visited[cellPos]) {
-          const cellNode = table.nodeAt(cellPos);
-          const sectionRow = r - sectionStartRow;
-          const cellType =
-            isHeadOrFoot || sectionRow < headRows || c < rowHeadColumns
-              ? header_cell
-              : cell;
-          if (cellNode) {
-            const { colspan, textAlign } = cellNode.attrs;
-            const leftEdge: boolean = cellNode.attrs.leftEdge;
-            const rightEdge: boolean = cellNode.attrs.rightEdge;
-            const hasNoAlign = !textAlign || textAlign.startsWith('default-');
-            const columnAlign = defaultAlignments[c] || null;
-            const fixCellType = cellNode.type !== cellType;
-            const fixAlign = hasNoAlign && textAlign !== columnAlign;
-            const isLeftEdge: boolean = c === 0;
-            const isRightEdge: boolean = c + (colspan || 1) === width;
-            const fixEdge =
-              isLeftEdge !== leftEdge || isRightEdge !== rightEdge;
-            if (fixCellType || fixAlign || fixEdge) {
-              const fixedCell = cellType.createAndFill(
-                fixAlign || fixEdge
-                  ? {
-                    ...cellNode.attrs,
-                    textAlign: fixAlign ? columnAlign : textAlign,
-                    leftEdge: isLeftEdge ? true : undefined,
-                    rightEdge: isRightEdge ? true : undefined,
-                  }
-                  : cellNode.attrs,
-                cellNode.content,
-              );
-              if (fixedCell) {
-                tr.replaceWith(
-                  tableStart + cellPos,
-                  tableStart + cellPos + cellNode.nodeSize,
-                  fixedCell,
-                );
-              }
-            }
-          }
-          visited[cellPos] = true;
-        }
-      }
-    }
-  }
-}
-
-function fixTableColumnsAlignment(
-  tr: Transaction,
-  tablePos: number,
-  alignments: Alignment[],
-): boolean {
-  const table = tr.doc.nodeAt(tablePos);
-  if (!table || !isTable(table)) return false;
-  const tableStart = tablePos + 1;
-  const map = TableMap.get(table);
-  const { width, height } = map;
-  const visited: boolean[] = [];
-  let pos, cell, alignment, textAlign;
-  for (let c = 0; c < width; c++) {
-    alignment = alignments[c];
-    if (alignment && alignment !== 'AlignDefault') {
-      textAlign = pandocAlignmentToCellAlign(alignment);
-      if (textAlign) {
-        for (let r = 0; r < height; r++) {
-          pos = map.map[r * width + c];
-          if (!visited[pos]) {
-            cell = table.nodeAt(pos);
-            const currentTextAlign = cell && cell.attrs.textAlign;
-            if (!currentTextAlign || currentTextAlign.startsWith('default-'))
-              tr.setNodeAttribute(tableStart + pos, 'textAlign', textAlign);
-            visited[pos] = true;
-          }
-        }
-      }
-    }
-  }
-  return tr.steps.length > 0;
-}
-
-function fixTableSection(
-  schema: Schema,
-  tr: Transaction,
-  node: PmNode,
-  pos: number,
-): void {
-  const role = node.type.spec.tableRole;
-  if (role === TABLE_ROLE_BODY) {
-    let { headRows, rowHeadColumns } = node.attrs;
-    const maxRows = node.childCount;
-    const maxCols = tableBodyColumnsCount(node);
-    let modifiedAttrs: Record<string, any> = {};
-    if (headRows < 0) modifiedAttrs = { headRows: 0 };
-    if (rowHeadColumns < 0) modifiedAttrs = { rowHeadColumns: 0 };
-    if (headRows > maxRows) modifiedAttrs = { headRows: maxRows };
-    if (rowHeadColumns > maxCols) modifiedAttrs = { rowHeadColumns: maxCols };
-    if (Object.keys(modifiedAttrs).length > 0) {
-      tr.setNodeMarkup(pos, null, { ...node.attrs, ...modifiedAttrs });
-    }
-    fixTableSectionCells(schema, tr, pos, headRows, rowHeadColumns);
-  } else if (role === TABLE_ROLE_HEAD || role === TABLE_ROLE_FOOT) {
-    fixTableSectionCells(schema, tr, pos);
-  }
-}
-
-const fixTableSectionCommand: Command = (state, dispatch) => {
-  const cell = getInnerCell(state);
-  if (!cell) return false;
-  if (dispatch) {
-    const $pos = state.doc.resolve(cell.pos);
-    const tr = state.tr;
-    console.log($pos.node(-2), $pos.start(-2) - 1);
-    fixTableSection(state.schema, tr, $pos.node(-2), $pos.start(-2) - 1);
-  }
-  return true;
-};
-
-function fixPandocTablesImplementationCommand(
-  state: EditorState,
-  dispatch?: (tr: Transaction) => void,
-  view?: EditorView,
-  all_tables?: boolean,
-): boolean {
-  const tableTypes = tableNodeTypes(state.schema);
-  const cell = tableTypes[TABLE_ROLE_CELL];
-  const header_cell = tableTypes[TABLE_ROLE_HEADER_CELL];
-  if (!cell || !header_cell) return false;
-  const { from, to } = state.selection;
-  if (dispatch) {
-    const selectionBookmark = all_tables
-      ? state.selection.getBookmark()
-      : undefined;
-    const tr = state.tr;
-    if (all_tables) tr.setSelection(new AllSelection(state.doc));
-    state.doc.nodesBetween(from, to, (node, pos) => {
-      // fix table body header cells and make all the head's and foot's cells as header_cell
-      if (isTable(node))
-        fixTableColumnsAlignment(
-          tr,
-          pos,
-          (node.attrs.colSpec as PmColSpec[]).map(
-            (cs) => cs.align as Alignment,
-          ),
-        );
-      if (isTableSection(node)) {
-        fixTableSection(state.schema, tr, node, pos);
-      }
-      return true;
-    });
-    if (tr.steps.length > 0) {
-      if (selectionBookmark) tr.setSelection(selectionBookmark.resolve(tr.doc));
-      dispatch(tr);
-    }
-  }
-  return true;
-}
-
 function getInnerCell(state: EditorState): NodeWithPos | null {
   const { $anchor } = state.selection;
   if ($anchor) {
@@ -1510,80 +1088,4 @@ function getInnerCell(state: EditorState): NodeWithPos | null {
     }
   }
   return null;
-}
-
-export function resizeColumnsFromColSpec(
-  tr: Transaction,
-  node: PmNode,
-  pos: number,
-  minWidth: number,
-  options?: {
-    tableWidth?: number;
-    relativeWidths?: number[];
-    tableWidthShare?: number;
-    tableMinWidth?: number;
-  },
-): boolean {
-  let modified = false;
-  // set cell widths according to colSpec
-  const visited: boolean[] = [];
-  const relcw =
-    options?.relativeWidths ||
-    (node.attrs.colSpec as PmColSpec[]).map((cs) => cs.colWidth);
-  const tw =
-    options?.tableWidth ||
-    maxTableWidth(options?.tableWidthShare, options?.tableMinWidth);
-  // how many columns have default width
-  const defaultWidthCount = relcw.reduce(
-    (count, rw) => (rw === 0 ? count + 1 : count),
-    0,
-  );
-
-  const assignedWidth = relcw.reduce((sum, w) => sum + w * tw, 0);
-  const neededWidth = Math.round(defaultWidthCount * minWidth + assignedWidth);
-  const defaultWidth =
-    (Math.max(neededWidth, tw) - assignedWidth) / defaultWidthCount;
-  // console.log(`tw=${tw}, neededWidth=${neededWidth}`);
-  if (neededWidth > tw) tr.setNodeAttribute(pos, 'tableWidth', null);
-
-  const cw = relcw.map((rw) => Math.round(rw === 0 ? defaultWidth : rw * tw));
-  // console.log(`cw: ${cw.join()}`);
-  // console.log(`def cols = ${ defaultWidthCount } / ${ relcw.length }, free %= ${ freeWidthShare }, free width: ${ freeWidthShare * tw}, default col width = ${ defaultColWidth }, tw = ${ tw }, [${ cw.join() }]`)
-  const map = TableMap.get(node);
-  const columns = map.width;
-  for (let r = 0; r < map.height; r++) {
-    for (let c = 0; c < columns; c++) {
-      const cellPos = pos + map.map[r * columns + c] + 1;
-      if (!visited[cellPos]) {
-        const cell = tr.doc.nodeAt(cellPos);
-        if (cell) {
-          const colspan = cell.attrs.colspan;
-          const colwidth = cw.slice(c, c + colspan);
-          if (!modified) {
-            if (!isEqual(colwidth, cell.attrs.colwidth)) {
-              modified = true;
-              tr.setNodeAttribute(cellPos, 'colwidth', colwidth);
-            }
-          } else {
-            tr.setNodeAttribute(cellPos, 'colwidth', colwidth);
-          }
-          c += colspan - 1;
-        }
-        visited[cellPos] = true;
-      }
-    }
-  }
-  return modified;
-}
-
-/**
- * Return the maximum possible width of a table, as a share of the window current width.
- * @param share a number between 0 and 1.
- * @param min_width table minimum width.
- */
-export function maxTableWidth(
-  share: number = TABLE_WIDTH_SHARE,
-  min_width: number = TABLE_MIN_WIDTH,
-) {
-  return Math.max(min_width, window.innerWidth * Math.min(share, 1));
 }

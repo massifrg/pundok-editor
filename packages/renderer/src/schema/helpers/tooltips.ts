@@ -108,7 +108,7 @@ export function attributeToHtml(
           )
           .join('');
         break;
-      case 'colSpec':
+      case 'colspecs':
         htmlClasses.push('col-spec');
         htmlValue = (value as PmColSpec[])
           .map((cs) => colSpecToCompactString(cs))

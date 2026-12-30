@@ -32,6 +32,5 @@ export * from './quoted';
 export * from './search';
 export * from './repeatableAttrsChange';
 export * from './selection';
-export * from './updateTableAttrsPlugin';
 export * from './tooltips';
 export * from './whatChanged';
