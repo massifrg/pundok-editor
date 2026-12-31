@@ -1,5 +1,6 @@
 import { markRaw } from 'vue';
 import { Editor } from '@tiptap/vue-3';
+import type { Transaction } from '@tiptap/pm/state';
 import {
   type CxDocument,
   type DocumentContext,
@@ -102,9 +103,18 @@ export function setContent(
   };
   if (editor) {
     // setTimeout(() => {
+    // Table positions must not be mapped through the full-document replacement.
     editor
       .chain()
       .setPandocContent(content, createOptions)
+      .run();
+    editor
+      .chain()
+      .command(({ tr }: { tr: Transaction }) => {
+        if (addToHistory !== undefined)
+          tr.setMeta('addToHistory', addToHistory);
+        return true;
+      })
       .selectAll()
       .fixPandocTables(true)
       .fixAllAutoDelimiters()

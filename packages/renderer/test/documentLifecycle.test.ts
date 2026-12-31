@@ -5,7 +5,73 @@ import {
   loadDocument,
   newDocument,
   openDocument,
+  setContent,
 } from '../src/components/editor/documentLifecycle';
+
+describe('setContent', () => {
+  it('sets the document before running document-wide repairs', () => {
+    const calls: string[] = [];
+    const setMeta = vi.fn();
+    const chain = {
+      setPandocContent: vi.fn(() => {
+        calls.push('setPandocContent');
+        return chain;
+      }),
+      command: vi.fn(
+        (
+          run: (context: {
+            tr: { setMeta: (key: string, value: boolean) => void };
+          }) => boolean,
+        ) => {
+          run({ tr: { setMeta } });
+          return chain;
+        },
+      ),
+      selectAll: vi.fn(() => {
+        calls.push('selectAll');
+        return chain;
+      }),
+      fixPandocTables: vi.fn(() => {
+        calls.push('fixPandocTables');
+        return chain;
+      }),
+      fixAllAutoDelimiters: vi.fn(() => chain),
+      fixCites: vi.fn(() => chain),
+      fixIndexRefs: vi.fn(() => chain),
+      scrollIntoViewAtTop: vi.fn(() => chain),
+      run: vi.fn(() => {
+        calls.push('run');
+        return true;
+      }),
+    };
+    const editor = { chain: vi.fn(() => chain) };
+    const host = {
+      editor,
+      docState: () => undefined,
+    };
+
+    setContent(
+      host,
+      '{"pandoc-api-version":[1,23,1,2],"meta":{},"blocks":[]}',
+      false,
+      false,
+    );
+
+    expect(calls).toEqual([
+      'setPandocContent',
+      'run',
+      'selectAll',
+      'fixPandocTables',
+      'run',
+    ]);
+    expect(chain.setPandocContent).toHaveBeenCalledWith(
+      '{"pandoc-api-version":[1,23,1,2],"meta":{},"blocks":[]}',
+      expect.objectContaining({ addToHistory: false }),
+    );
+    expect(setMeta).toHaveBeenCalledWith('addToHistory', false);
+    expect(editor.chain).toHaveBeenCalledTimes(2);
+  });
+});
 
 describe('loadDocument', () => {
   it('keeps the previous DocState when loading is deferred for unsaved changes', async () => {
