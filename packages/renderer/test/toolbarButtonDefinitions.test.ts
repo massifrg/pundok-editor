@@ -28,13 +28,13 @@ function pathBounds(pathData: string): [number, number, number, number] {
 }
 
 describe('configured toolbar button definitions', () => {
-  it('includes batch conversion in the document button set', () => {
+  it('keeps batch conversion hidden by default in the document button set', () => {
     expect(
       DEFAULT_TOOLBAR_BUTTONS.document.find(
         (button) => button.name === 'batchConversion',
       ),
     ).toMatchObject({
-      visible: true,
+      visible: false,
       icon: 'batch_conversion',
     });
     expect(icons.batch_conversion).toBeTruthy();
