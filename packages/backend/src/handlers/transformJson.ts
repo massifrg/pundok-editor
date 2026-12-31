@@ -22,7 +22,7 @@ import {
 import { runPandocProgram } from '../runExternal';
 import { transformationProcessKey } from '../renderingProcess';
 import { progressFeedback, type FeedbackSink } from '../feedback';
-import { isEmpty } from 'lodash';
+import { isEmpty } from 'lodash-es';
 import { expandCommandArgs } from '../expandCommandArgs';
 
 export async function transformJsonHandler(

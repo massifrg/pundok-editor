@@ -1,4 +1,4 @@
-import { isBoolean, isString } from 'lodash';
+import { isBoolean, isString } from 'lodash-es';
 import type { NamedAndDescribed } from './types';
 
 export type PandocFeatureName =

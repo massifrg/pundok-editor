@@ -19,7 +19,7 @@ import {
   type BackendDirectories,
 } from '../resourceManager';
 import { runPandocProgram } from '../runExternal';
-import { isObject } from 'lodash';
+import { isObject } from 'lodash-es';
 
 const INCLUDE_DOC_FILTER = 'include-doc.lua';
 const INDICES_WRITER = 'indices2json.lua';
